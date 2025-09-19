@@ -1,3 +1,6 @@
-API/test.py
 __pycache__/
 API/__pycache__/
+Modules/__pycache__/
+Logs/
+API/test.py
+.ds_store

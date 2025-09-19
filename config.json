@@ -1,0 +1,11 @@
+{
+    "omnitracker":{
+        "host" : "omnidev.xnet.kz",
+        "port" : 5085,
+        "login" : "kim",
+        "password" : ""
+        },
+    "gateway":{
+        "logpath" : "./Logs"
+    }
+}
