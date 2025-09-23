@@ -5,7 +5,7 @@ def InitializeConfig(colConf):
     global colConfig
     colConfig = colConf
 
-def CheckOMNITRACKERParameters(colConfig):
+def CheckOMNITRACKERParameters():
     import Modules.BaseFunctions as BaseFunctions
     #OMNITRACKER server hostname
     strOTHost = colConfig["OMNITRACKER"]["OThost"]
@@ -36,7 +36,7 @@ def CheckOMNITRACKERParameters(colConfig):
     return True
 
 
-def ConnectToOMNITRACKER(colConfig):
+def ConnectToOMNITRACKER():
     import Modules.BaseFunctions as BaseFunctions
     try:
         objOTapp = win32com.client.Dispatch("OtAut.OtApplication")
