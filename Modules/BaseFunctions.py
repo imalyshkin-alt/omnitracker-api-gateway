@@ -113,6 +113,10 @@ def StartWebServer():
         def Error503(strError):
             return jsonify(error=str(strError)), 503
         
+        @objApp.errorhandler(502)
+        def Error502(strError):
+            return jsonify(error=str(strError)), 502
+        
         #API method handler
         #To add new API method, create new file in API folder with the name of the method
         #For example, for method "GetUser", create file "API/GetUser.py"
@@ -130,7 +134,13 @@ def StartWebServer():
                 if not objOtSession is None:
                     WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
                     #Execute request
-                    strAnswer, intCode = objAPIModule.run(objOtSession, request)
+                    try:
+                        strAnswer, intCode = objAPIModule.run(objOtSession, request)
+                    except Exception as objException:
+                        strExeption = str(objException)
+                        WriteLog(f"Execution error: {request.method} {strAPIMethod} - {strExeption} ", "ERROR")
+                        abort(502, description=f"Internal server error: {strExeption}")
+                    return jsonify(objAPIModule)
                     #Closing OMNITRACKER session
                     objOtSession.Logoff
                     WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
