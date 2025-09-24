@@ -39,8 +39,9 @@ def CheckOMNITRACKERParameters():
 def ConnectToOMNITRACKER():
     import Modules.BaseFunctions as BaseFunctions
     try:
-        objOTapp = win32com.client.Dispatch("OtAut.OtApplication")
-        objOtSession = objOTapp.MakeSession(colConfig["OMNITRACKER"]["OThost"], int(colConfig["OMNITRACKER"]["OTport"]), colConfig["OMNITRACKER"]["OTlogin"], colConfig["OMNITRACKER"]["OTpassword"])
+        import win32com.client, pythoncom
+        objOTapp = win32com.client.Dispatch("OtAut.OtApplication", pythoncom.CoInitialize())
+        objOtSession = objOTapp.MakeSession(colConfig["OMNITRACKER"]["OThost"], int(colConfig["OMNITRACKER"]["OTport"]), colConfig["OMNITRACKER"]["OTuser"], colConfig["OMNITRACKER"]["OTpassword"])
         return objOtSession
     except Exception as objExeption:
         strExeption = str(objExeption)

@@ -100,6 +100,7 @@ def StartWebServer():
         if objOtSession is None:
             WriteLog("Unable to start OMNITRACKER API gateway.", "CRITICAL")
             exit(0)
+        WriteLog("OMNITRACKER connection sucsessfull")
         #Create web server
         objOtSession.Logoff
         WriteLog("Starting gateway server...")
@@ -123,35 +124,40 @@ def StartWebServer():
         #In the file, create function "run(request)" that will handle the request
         #The function should return the response as a JSON object
         #Example of API method files can be found in the MethodTemplates folder
-        @objApp.route('/API/<path:APIMethod>', methods=['GET', 'POST'])
+        @objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST'])
         def RunApiMethod(strAPIMethod):
-            objAPIModule = importlib.import_module(f"API.{strAPIMethod}")
+            WriteLog(f"Incomming connection: {request.method} {strAPIMethod}", "DEBUG")
             #Checking that API method exitst
-            if not objAPIModule is None:
+            try:
+                strAPIModule = strAPIMethod.replace("/", ".")
                 WriteLog(f"{request.method} {strAPIMethod} recieved", "DEBUG")
-                #Creating OMNITRACKER session to execute request
+                objAPIModule = importlib.import_module(f"API.{strAPIModule}", "gateway")
+            except Exception as objException:
+                objAPIModule = None
+                WriteLog(f"{request.method} {strAPIMethod} not found", "WARNING")
+                abort(404, description="API Method not found")
+                return jsonify(objAPIModule)
+            if not objAPIModule is None:
+            #Creating OMNITRACKER session to execute request
                 objOtSession = OMNIRACKER.ConnectToOMNITRACKER()
                 if not objOtSession is None:
                     WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
                     #Execute request
-                    try:
-                        strAnswer, intCode = objAPIModule.run(objOtSession, request)
-                    except Exception as objException:
+                    #try:
+                    strAnswer, intCode = objAPIModule.run(objOtSession, request)
+                    return jsonify(strAnswer), int(intCode)
+                    '''except Exception as objException:
                         strExeption = str(objException)
                         WriteLog(f"Execution error: {request.method} {strAPIMethod} - {strExeption} ", "ERROR")
                         abort(502, description=f"Internal server error: {strExeption}")
-                    return jsonify(objAPIModule)
-                    #Closing OMNITRACKER session
+                        return jsonify(objAPIModule)
+                    #Closing OMNITRACKER session'''
                     objOtSession.Logoff
                     WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
-                    return jsonify(strAnswer), int(intCode)
+                    
                 else:
                     abort(503, description="Gateway error: Unable connect to OMNITRACKER server. Try later.")
                     return jsonify(objAPIModule)
-            else:
-                WriteLog(f"{request.method} {strAPIMethod} not found", "DEBUG")
-                abort(404, description="API Method not found")
-                return jsonify(objAPIModule)
         #Start web server
         WriteLog("Gateway server started")
         objApp.run(host='0.0.0.0', port=int(colConfig["Gateway"]["GWport"]), use_reloader=False)

@@ -36,54 +36,54 @@ def run(objOtSession, objRequest):
     strError = ""
     strTripID = ""
     strID = ""
+    bolState = False
     if objRequest.method == strAPIMethod:
         objRequestData = objRequest.get_json(silent=True)
-        strID = objRequestData.get(["CarID"])
-        if strID.len > 0:
+        strID = objRequestData["CarID"]
+        if len(strID) > 0:
             #Ищем транспорт с переданным госномером
             objFolder = objOtSession.RequestFolders("FLD_ConfigItems")
             objFilter = objFolder.MakeFilter()
-            objFilter.UserField("SerialNumber") == strID
-            objFilter.UserField("RefCIType.LansweeperID") == 908
-            objFilter.UserField("State") == "Active"
-            objSearch = objFolder.CreateSearchRequest
+            objFilter.SetSearchExpression(f"""SerialNumber:{strID} 
+                                          AND RefCIType.LansweeperID:908 
+                                          AND State:Active""")
+            objSearch = objFolder.CreateSearchRequest()
             objSearch.UseDatabaseLocks = False
             objSearch.Filter = objFilter
             objSearch.Recursive = True
-            colObjects = objSearch.Execute
+            colObjects = objSearch.Execute()
             #Если транспорт найден - проверяем наличие открытой поездки на нем
             if colObjects.Count > 0:
                 objCar = colObjects[0]
                 objFolder = objOtSession.RequestFolders("Trips")
-                objFilter = objFolder.MakeFilter
-                objFilter1 = objFolder.MakeFilter
-                objFilter.UserField("Car") == objCar
-                objFilter.UserField("EndReadings") == None
-                objFilter1.UserField("Car") == objCar
-                objFilter1.UserField("End") == None
+                objFilter = objFolder.MakeFilter()
+                objFilter1 = objFolder.MakeFilter()
+                objFilter.set_UserField("Car", objCar)
+                objFilter.SetSearchExpression(f"""Car:{objCar} 
+                                          AND (EndReadings:Nothing 
+                                          AND End:Nothing)""")
+                #objFilter.UserField("Car") == objCar
+                #objFilter.UserField("EndReadings") == None
+                #objFilter1.UserField("Car") == objCar
+                #objFilter1.UserField("End") == None
                 objFilter.Combine(objFilter1, 2) #otCombinationOr
-                objSearch = objFolder.CreateSearchRequest
+                objSearch = objFolder.CreateSearchRequest()
                 objSearch.UseDatabaseLocks = False
                 objSearch.Filter = objFilter
                 objSearch.Recursive = True
-                colObjects = objSearch.Execute
+                colObjects = objSearch.Execute()
                 if colObjects.Count > 0:
                     bolState = True
                     objTrip = colObjects[0]
                     strTripID = objTrip.Fields("Number").Value
-                else:
-                    bolState = False
             else:
-                strError = "Не найден транспорт с номером " & strID
-                bolState = False
+                strError = f"Не найден транспорт с номером {strID}"
                 intCode = 400
         else:
             strError = "В запросе отсутствует атрибут CarID или атрибут пуст"
-            bolState = False
             intCode = 400
     else:
         strError = "Incorrect API method"
-        bolState = False
         intCode = 404
     #Собираем текст ответа
     objResponse["CarID"] = strID
