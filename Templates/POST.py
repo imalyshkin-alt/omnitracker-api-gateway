@@ -1,19 +1,51 @@
+"""
 #Documentation
-"""
-Endpoint: 
-Request type: POST
-Request example: 
+**Автор:** ФИО(email@xnet.kz)
 
-Input parameters:
-    - 
-Answers example:
+**Тип запроса:** POST
 
-Output parameters:
+**Назначение:** Опишите назначение метода
+
+**Пример запроса:**
+```
+POST https://$gatewayURL$:$gatewayPort$/API/
+
+JSON
+    {
+    "par1":"",
+    "par2":""
+    }
+```
+
+**Параметры запроса:**
+
+- *par1* - Обязательно. 
+- *par2* - Не обязательно. 
+
+**Пример ответа:**
+```
+JSON
+    {
+    "par3":"",
+    "par4":""
+    }
+```
+
+**Поля ответа:**
+
+- *par3* - 
+- *par4* - 
+
+**Возможные коды ответа:**
+
+- *200* Запрос выполнен успешно
+- *400* :
     - 
-Possible error codes:
-    - 
-"""
+- *404* Incorrect API method: Запрос выполнен с типом, отличным от POST
+
 #/Documentation
+"""
+
 
 def run(objOtSession, objRequest): 
 #objOtSession - Already connected to server otSession object (see OMNITRACKERs admin guide). Dont need to close session - its controls outside of this module

@@ -1,0 +1,144 @@
+<html>
+<head>
+<style>
+body, table, tr, td, p, b, div, i, a, font {color: #101a23; font-family: 'San Francisco',Aptos,Calibri,Roboto,Helvetica,'Helvetica Neue',Tahoma,Arial; margin-left: 10px;}
+p, li {margin-left: 50px;}
+h2 {margin-left: 15px;}
+h3 {margin-left: 30px;}
+a {color: #f95110;}
+a:visited {color: #f95110;}
+a:active {color: #ff8f08;}
+a:hover {color: #ff8f08; text-decoration: underline;}
+i, .i, em {color: #f95110;}
+b.bright {color: #f95110;}
+b.block {border: 2px solid #f2f3f4;border-radius: 2px;background-color: #f2f3f4;}
+div.block, code {background-color: #f2f3f4; border: 15px solid #f2f3f4; border-radius: 10px; display: block; font-family: Courier,'Lucida Console'; margin-bottom: 10px; margin-top: 10px; margin-left: 60px; font-size: 0.9em;}
+div.quote {padding-left: 5px; margin: 5px; border-left: 3px solid #fa6400;}
+h1, h2, h3, h4, h5 {font-weight: bold; display: block; padding: 0px;}
+h1, .h1{font-size: 1.5em;}
+h2, .h2 {font-size: 1.3em; border-bottom: 2px solid #c4c3c3;;}
+h3, .h3 {font-size: 1.2em; color: #f95110;}
+h4, .h4 {font-size: 1.1em; color: #f95110;}
+h5, .h5 {font-size: 1.0em;}
+h6, .h6 {font-weight: bold; font-size: 1.0em; display: inline;}
+hr {border: 0 none transparent; border-top: 2px solid #c4c3c3;}
+table, th, td {border: 1px solid #ff8f08; border-collapse: collapse; padding: 5px}
+td.center {text-align: center;  vertical-align: middle; border: 1px solid #ff8f08;}
+td.hilight {background: #c4c3c3;}
+th {border: 1px solid #ff8f08;}
+tr.hover {background: #c4c3c3;}
+</style>
+<meta http-equiv=Content-Type Content='text/html; charset=UTF-8'>
+</head>
+<body>
+<h1>Документация по API OMNITRACKER</h1>
+<p>
+    <b>Последнее обновление:</b> 30-09-2025 11:25:56 <br><br>
+
+    Данная документация автоматически формируется из документации отдельных API методов, реализованных на стороне OMNITRACKER API gateway. 
+    Если документация по какому-либо из модулей недостаточна, либо не точна, необходимо сообщить об этом автору метода, по электронной почте, указанной в описании метода.
+</p>
+<h2 id="TOC">Содержание:</h2>
+<ul><li><a href=#block1>API/test</a></li><li><a href=#block2>API/Assets/GetCarState</a></li></ul>
+<br><br>
+<h2>Описание методов:</h2>
+<br><br><br><h3 id=block1>API/test</h3><p><strong>Автор:</strong> ФИО(email@xnet.kz)</p>
+<p><strong>Тип запроса:</strong> POST</p>
+<p><strong>Назначение:</strong></p>
+<p>Опишите назначение метода</p>
+<p><strong>Пример запроса:</strong></p>
+<pre><code>POST https://omniweb.xnet.kz:8080/API/
+
+JSON 
+    {
+    &quot;par1&quot;:&quot;&quot;,
+    &quot;par2&quot;:&quot;&quot;
+    }
+</code></pre>
+<p><strong>Параметры запроса:</strong></p>
+<ul>
+<li><em>par1</em> - Обязательно. </li>
+<li><em>par2</em> - Не обязательно. </li>
+</ul>
+<p><strong>Пример ответа:</strong></p>
+<pre><code>JSON
+    {
+    &quot;par3&quot;:&quot;&quot;,
+    &quot;par4&quot;:&quot;&quot;
+    }
+</code></pre>
+<p><strong>Поля ответа:</strong></p>
+<ul>
+<li><em>par3</em> - </li>
+<li><em>par4</em> - </li>
+</ul>
+<p><strong>Возможные коды ответа:</strong></p>
+<ul>
+<li><em>200</em> Запрос выполнен успешно</li>
+<li><em>400</em> :<ul>
+<li></li>
+</ul>
+</li>
+<li><em>404</em> Incorrect API method: Запрос выполнен с типом, отличным от POST</li>
+</ul><br><br><a href=#TOC>Назад к содержанию</a><br><br><hr><br><br><br><h3 id=block2>API/Assets/GetCarState</h3><p><strong>Автор:</strong> Малышкин Игорь (imalyshkin@xnet.kz)</p>
+<p><strong>Тип запроса:</strong> POST</p>
+<p><strong>Назначение:</strong> Позволяет запросить разрешение на запуск машины, госномер которой передан в JSON теле запроса. </p>
+<p><strong>Пример запроса:</strong></p>
+<pre><code>POST https://omniweb.xnet.kz:8080/API/Assets/GetCarState
+
+JSON
+    {
+    &quot;CarID&quot;:&quot;999AAA09&quot;,
+    &quot;Mileage&quot;:000000, 
+    &quot;OdometerType&quot;:&quot;Kilometers&quot;,
+    &quot;Fuel&quot;:100
+    }
+</code></pre>
+<pre><code>POST https://omniweb.xnet.kz:8080/API/Assets/GetCarState
+
+JSON
+    {
+    &quot;CarID&quot;:&quot;000AAA09&quot;
+    }
+</code></pre>
+<p><strong>Параметры запроса:</strong></p>
+<ul>
+<li><em>CarID</em> - Обязательно. Идентификатор транспорта, в виде его госномера. Соответствующий госномер должен храниться в поле серийного номера соответствующего актива</li>
+<li><em>Mileage</em> - Не обязательно. Текущий пробег автомобиля в виде числа с точностью до двух знаков после запятой</li>
+<li><em>OdometerType</em> - Не обязательно. Единицы измерения одометра. Допускаются значения "Kilometers"/"Miles"/"Hours"</li>
+<li><em>Fuel</em> - Не обязательно. Текущий процент объема топлива в бензобаке в процентах от 0 до 100 с точностью до 2-х знаков после запятой</li>
+</ul>
+<p><strong>Пример ответа:</strong></p>
+<pre><code>JSON
+    {
+    &quot;CarID&quot;:&quot;999AAA09&quot;,
+    &quot;Time&quot;:&quot;2025-01-01 23:59:59.00000&quot;, 
+    &quot;State&quot;:True, 
+    &quot;TripID&quot;:&quot;TRIP-000000000&quot;
+    }
+</code></pre>
+<pre><code>JSON
+    {
+    &quot;Error&quot;:&quot;Не найден транспорт с номером 000AAA09&quot;
+    }
+</code></pre>
+<p><strong>Поля ответа:</strong></p>
+<ul>
+<li><em>CarID</em> - Найденный идентификатор транспорта</li>
+<li><em>Time</em> - Временная метка для которой возвращается статус в формате DD.MM.YYYY HH:MM:SS</li>
+<li><em>State</em> - Текущий статус разрешения поездки (true - поездка разрешена/false - поездка запрещена)</li>
+<li><em>TripID</em> - Номер найденной открытой поездки в системе в формате TRIP-000000000 (если таковая найдена)</li>
+<li><em>Error</em> - Текст ошибки вызванной запросом (если таковая возникла)</li>
+</ul>
+<p><strong>Возможные коды ответа:</strong></p>
+<ul>
+<li><em>200</em> Запрос выполнен успешно</li>
+<li><em>400</em> :<ul>
+<li>Не найден транспорт с номером: Транспорт с переданным в запросе номером отсутсвует в базе данных OMNITRACKER</li>
+<li>В запросе отсутствует атрибут CarID или атрибут пуст: В запросе не передан номер транспортного средства для поиска, либо отстутсвует обязательный атрибут CarID</li>
+</ul>
+</li>
+<li><em>404</em> Incorrect API method: Запрос выполнен с типом, отличным от POST</li>
+</ul><br><br><a href=#TOC>Назад к содержанию</a><br><br><hr>
+</body>
+</html>
