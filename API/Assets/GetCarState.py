@@ -92,9 +92,11 @@ def run(objOtSession, objRequest):
             #Ищем транспорт с переданным госномером
             objFolder = objOtSession.RequestFolders("FLD_ConfigItems")
             objFilter = objFolder.MakeFilter()
-            objFilter.set_UserField("SerialNumber") == strID
-            objFilter.set_UserField("RefCIType.LansweeperID") == 908
-            objFilter.set_UserField("State") == "Active"
+            objFilter.SetSearchExpression(f"SerialNumber:{strID} RefCIType.Number:0122 State:Active")
+            #Waiting while Omninet give answer about filter builder for python and use SetSearchExpression as workaround
+            '''objFilter.UserField("SerialNumber") = strID
+            objFilter.UserField("RefCIType.Number") = "0122"
+            objFilter.UserField("State") = "Active"'''
             objSearch = objFolder.CreateSearchRequest()
             objSearch.UseDatabaseLocks = False
             objSearch.Filter = objFilter
@@ -103,14 +105,13 @@ def run(objOtSession, objRequest):
             #Если транспорт найден - проверяем наличие открытой поездки на нем
             if colObjects.Count > 0:
                 objCar = colObjects[0]
+                strCarNumber = objCar.Fields("SerialNumber").TValue
                 objFolder = objOtSession.RequestFolders("Trips")
                 objFilter = objFolder.MakeFilter()
-                objFilter1 = objFolder.MakeFilter()
-                objFilter.UserField("Car") == objCar
-                objFilter.UserField("EndReadings") == None
-                objFilter1.UserField("Car") == objCar
-                objFilter1.UserField("End") == None
-                objFilter.Combine(objFilter1, 2) #otCombinationOr
+                #This filter is broken due SetSearchExpression cant use Null values needed for EndReadings
+                objFilter.SetSearchExpression(f"Car.SerialNumber:{strCarNumber} EndReadings:<=0")
+                '''objFilter.UserField("Car") = objCar
+                objFilter.UserField("EndReadings") = None'''
                 objSearch = objFolder.CreateSearchRequest()
                 objSearch.UseDatabaseLocks = False
                 objSearch.Filter = objFilter

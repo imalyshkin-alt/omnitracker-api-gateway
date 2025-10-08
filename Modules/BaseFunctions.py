@@ -197,35 +197,34 @@ def StartWebServer():
         def RunApiMethod(strAPIMethod):
             WriteLog(f"Incomming connection: {request.method} {strAPIMethod}", "DEBUG")
             #Checking that API method exitst
-            #try:
-            strAPIModule = strAPIMethod.replace("/", ".")
-            WriteLog(f"{request.method} {strAPIMethod} recieved", "DEBUG")
-            objAPIModule = importlib.import_module(f"API.{strAPIModule}", "gateway")
-            '''
+            try:
+                strAPIModule = strAPIMethod.replace("/", ".")
+                WriteLog(f"{request.method} {strAPIMethod} recieved", "DEBUG")
+                objAPIModule = importlib.import_module(f"API.{strAPIModule}", "gateway")
             except Exception as objException:
                 objAPIModule = None
                 WriteLog(f"{request.method} {strAPIMethod} not found", "WARNING")
                 abort(404, description="API Method not found")
                 return jsonify(objAPIModule)
-                '''
+
             if not objAPIModule is None:
             #Creating OMNITRACKER session to execute request
                 objOtSession = OMNIRACKER.ConnectToOMNITRACKER()
                 if not objOtSession is None:
                     WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
                     #Execute request
-                    try:
-                        strAnswer, intCode = objAPIModule.run(objOtSession, request)
-                        objOtSession.Logoff
-                        WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
-                        return jsonify(strAnswer), int(intCode)
-                    except Exception as objException:
+                    #try:
+                    strAnswer, intCode = objAPIModule.run(objOtSession, request)
+                    objOtSession.Logoff
+                    WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
+                    return jsonify(strAnswer), int(intCode)
+                    '''except Exception as objException:
                         strExeption = str(objException)
                         WriteLog(f"Execution error: {request.method} {strAPIMethod} - {strExeption} ", "ERROR")
                         objOtSession.Logoff
                         WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
                         return jsonify(f"Internal server error: {strExeption}"), 502
-                    #Closing OMNITRACKER session
+                    #Closing OMNITRACKER session'''
                 else:
                     #abort(503, description="Gateway error: Unable connect to OMNITRACKER server. Try later.")
                     return jsonify({"error": "Unable connect to OMNITRACKER server. Try later."}), 503
