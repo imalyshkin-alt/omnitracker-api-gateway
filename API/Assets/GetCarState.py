@@ -92,9 +92,9 @@ def run(objOtSession, objRequest):
             #Ищем транспорт с переданным госномером
             objFolder = objOtSession.RequestFolders("FLD_ConfigItems")
             objFilter = objFolder.MakeFilter()
-            objFilter.SetSearchExpression(f"""SerialNumber:{strID} 
-                                          AND RefCIType.LansweeperID:908 
-                                          AND State:Active""")
+            objFilter.set_UserField("SerialNumber") == strID
+            objFilter.set_UserField("RefCIType.LansweeperID") == 908
+            objFilter.set_UserField("State") == "Active"
             objSearch = objFolder.CreateSearchRequest()
             objSearch.UseDatabaseLocks = False
             objSearch.Filter = objFilter
@@ -106,14 +106,10 @@ def run(objOtSession, objRequest):
                 objFolder = objOtSession.RequestFolders("Trips")
                 objFilter = objFolder.MakeFilter()
                 objFilter1 = objFolder.MakeFilter()
-                objFilter.set_UserField("Car", objCar)
-                objFilter.SetSearchExpression(f"""Car:{objCar} 
-                                          AND (EndReadings:Nothing 
-                                          AND End:Nothing)""")
-                #objFilter.UserField("Car") == objCar
-                #objFilter.UserField("EndReadings") == None
-                #objFilter1.UserField("Car") == objCar
-                #objFilter1.UserField("End") == None
+                objFilter.UserField("Car") == objCar
+                objFilter.UserField("EndReadings") == None
+                objFilter1.UserField("Car") == objCar
+                objFilter1.UserField("End") == None
                 objFilter.Combine(objFilter1, 2) #otCombinationOr
                 objSearch = objFolder.CreateSearchRequest()
                 objSearch.UseDatabaseLocks = False

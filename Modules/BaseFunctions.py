@@ -125,15 +125,13 @@ def GenerateDocumentation():
         strContents += f"<li><a href=#block{i}>API/{strFileName}</a></li>"
         WriteLog(f" - {strFileName}")
 
-        #Add method documentation block
-        
-        strDocBlock = Path(strFolder + "/API/" + strFile).read_text()
+        #Add method documentation blo
+        strDocBlock = Path(strFolder + "/API/" + strFile).read_text(encoding="utf8")
         strDocBlock = strDocBlock.partition("#Documentation")[2]
         strDocBlock = strDocBlock.partition("#/Documentation")[0]
         
         if len(strDocBlock) == 0:
             strDocBlock = "Документация по данному модулю не предоставлена"
-        print(strDocBlock)
         strHTMLBody += f"<br><br><br><h3 id=block{i}>API/{strFileName}</h3>"
         strHTMLBody += markdown.markdown(strDocBlock, extensions=["extra", "sane_lists"])
         strHTMLBody += "<br><br><a href=#TOC>Назад к содержанию</a><br><br><hr>"
@@ -199,15 +197,17 @@ def StartWebServer():
         def RunApiMethod(strAPIMethod):
             WriteLog(f"Incomming connection: {request.method} {strAPIMethod}", "DEBUG")
             #Checking that API method exitst
-            try:
-                strAPIModule = strAPIMethod.replace("/", ".")
-                WriteLog(f"{request.method} {strAPIMethod} recieved", "DEBUG")
-                objAPIModule = importlib.import_module(f"API.{strAPIModule}", "gateway")
+            #try:
+            strAPIModule = strAPIMethod.replace("/", ".")
+            WriteLog(f"{request.method} {strAPIMethod} recieved", "DEBUG")
+            objAPIModule = importlib.import_module(f"API.{strAPIModule}", "gateway")
+            '''
             except Exception as objException:
                 objAPIModule = None
                 WriteLog(f"{request.method} {strAPIMethod} not found", "WARNING")
                 abort(404, description="API Method not found")
                 return jsonify(objAPIModule)
+                '''
             if not objAPIModule is None:
             #Creating OMNITRACKER session to execute request
                 objOtSession = OMNIRACKER.ConnectToOMNITRACKER()
