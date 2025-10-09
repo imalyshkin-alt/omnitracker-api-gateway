@@ -1,0 +1,26 @@
+2025-10-09 12:15:23 - CRITICAL: Failed to connect to OMNITRACKER server with error: No module named 'win32com'
+2025-10-09 12:15:55 - CRITICAL: Failed to connect to OMNITRACKER server with error: No module named 'win32com'
+2025-10-09 12:16:04 - DEBUG: Documentation request recieved, start build documentation page
+2025-10-09 12:16:04 - DEBUG: Searching for API methods
+2025-10-09 12:16:04 - DEBUG: Build documentation HTML
+2025-10-09 12:16:04 - INFO:  - Assets/GetCarState
+2025-10-09 12:16:04 - DEBUG: Documentation complete send answer
+2025-10-09 12:18:07 - DEBUG: Documentation request recieved, start build documentation page
+2025-10-09 12:18:07 - DEBUG: Searching for API methods
+2025-10-09 12:18:07 - DEBUG: Build documentation HTML
+2025-10-09 12:18:07 - INFO:  - Assets/GetCarState
+2025-10-09 12:18:07 - DEBUG: Documentation complete send answer
+2025-10-09 12:18:21 - CRITICAL: Failed to connect to OMNITRACKER server with error: No module named 'win32com'
+2025-10-09 12:18:32 - CRITICAL: Failed to connect to OMNITRACKER server with error: No module named 'win32com'
+2025-10-09 12:18:38 - CRITICAL: Failed to connect to OMNITRACKER server with error: No module named 'win32com'
+2025-10-09 12:21:30 - DEBUG: Documentation request recieved, start build documentation page
+2025-10-09 12:21:30 - DEBUG: Searching for API methods
+2025-10-09 12:21:30 - DEBUG: Build documentation HTML
+2025-10-09 12:21:30 - INFO:  - Assets/GetCarState
+2025-10-09 12:21:30 - DEBUG: Documentation complete send answer
+2025-10-09 12:27:09 - CRITICAL: Failed to connect to OMNITRACKER server with error: No module named 'win32com'
+2025-10-09 12:27:25 - DEBUG: Documentation request recieved, start build documentation page
+2025-10-09 12:27:25 - DEBUG: Searching for API methods
+2025-10-09 12:27:25 - DEBUG: Build documentation HTML
+2025-10-09 12:27:25 - INFO:  - Assets/GetCarState
+2025-10-09 12:27:25 - DEBUG: Documentation complete send answer

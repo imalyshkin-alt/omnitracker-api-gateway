@@ -4,6 +4,8 @@
 GWLOGPATH= "./Logs"
 #Enable debug logs
 GWDEBUG = True
+#Contact email address for support requests
+GWCONTACTEMAIL = "development@xnet.kz"
 #Hostname or IP address of the OMNITRACKER server   
 OTHOST = "omnidev.xnet.kz"
 #Port of the OMNITRACKER server
@@ -137,6 +139,31 @@ def RunApiMethod(strAPIMethod):
             return jsonify({"error": "Unable connect to OMNITRACKER server. Try later."}), 503
         
 @objApp.route('/', methods=['GET'])
+def TestConnection():
+    from pathlib import Path
+
+    strFolder = str(Path(__file__).parent)
+    strHTML = Path(strFolder + "/Templates/base.html").read_text()
+    strHTML = strHTML.replace("$Title$", "API шлюз OMNITRACKER")
+    strHTMLBody = "<h2>Статус компонентов:</h2>"
+    strHTMLBody += "<ul>"
+    strHTMLBody += "<li>API gateway - <b class=OK>OK</b></li>"
+    objOtSession = ConnectToOMNITRACKER()
+    if not objOtSession is None:
+        strHTMLBody += "<li>OMNITRACKER - <b class=OK>OK</b></li>"
+        objOtSession.Logoff
+    else:
+        strHTMLBody += "<li>OMNITRACKER - <b class=ERROR>Connection failed</b></li>"
+    strHTMLBody += "</ul>"
+    strHTMLBody += "<h2>Ссылки:</h2>"
+    strHTMLBody += "<ul>"
+    strHTMLBody += "<li><a href=/Documentation>Документация по API методам</a></li>"
+    strHTMLBody += f"<li><a href=mailto:{GWCONTACTEMAIL}>Написать в поддержку</a></li>"
+    strHTMLBody += "</ul>"
+    strHTML = strHTML.replace("$Body$", strHTMLBody)
+    return strHTML, 200
+
+@objApp.route('/Documentation', methods=['GET'])
 def GenerateDocumentation():
     from pathlib import Path
     import os, markdown
@@ -144,7 +171,7 @@ def GenerateDocumentation():
 
     WriteLog("Documentation request recieved, start build documentation page", "DEBUG")
     strFolder = str(Path(__file__).parent)
-    strHTML = Path(strFolder + "/Templates/Documentation.html").read_text()
+    strHTML = Path(strFolder + "/Templates/base.html").read_text()
     strContents = "<ul>"
     strHTMLBody = ""
 
@@ -188,8 +215,21 @@ def GenerateDocumentation():
         #Next module
         i += 1
     strContents += "</ul>"
+    strHTML = strHTML.replace("$Title$", "Документация по API шлюзу OMNITRACKER")
+    strHTML = strHTML.replace("$Body$", """<h1>Документация по API OMNITRACKER</h1>
+<p>
+    <b>Обновлена:</b> $Now$ <br><br>
+
+    Данная документация автоматически формируется из документации отдельных API методов, реализованных на стороне OMNITRACKER API gateway. 
+    Если документация по какому-либо из модулей недостаточна, либо не точна, необходимо сообщить об этом автору метода, по электронной почте, указанной в описании метода.
+</p>
+<h2 id="TOC">Содержание:</h2>
+$TableOfContents$
+<br><br>
+<h2>Описание методов:</h2>
+$DocumentationBody$""")
     strHTML = strHTML.replace("$TableOfContents$", f"{strContents}")
-    strHTML = strHTML.replace("$Body$", f"{strHTMLBody}")
+    strHTML = strHTML.replace("$DocumentationBody$", f"{strHTMLBody}")
     strHTML = strHTML.replace("$Now$", datetime.now().strftime('%d-%m-%Y %H:%M:%S'))
     WriteLog("Documentation complete send answer", "DEBUG")
     return strHTML, 200

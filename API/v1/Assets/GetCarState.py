@@ -92,11 +92,9 @@ def run(objOtSession, objRequest):
             #Ищем транспорт с переданным госномером
             objFolder = objOtSession.RequestFolders("FLD_ConfigItems")
             objFilter = objFolder.MakeFilter()
-            objFilter.SetSearchExpression(f"SerialNumber:{strID} RefCIType.Number:0122 State:Active")
-            #Waiting while Omninet give answer about filter builder for python and use SetSearchExpression as workaround
-            '''objFilter.UserField("SerialNumber") = strID
-            objFilter.UserField("RefCIType.Number") = "0122"
-            objFilter.UserField("State") = "Active"'''
+            objFilter.objCar("SerialNumber", strID)
+            objFilter.objCar("RefCIType.Number", "0122")
+            objFilter.objCar("State", "Active")
             objSearch = objFolder.CreateSearchRequest()
             objSearch.UseDatabaseLocks = False
             objSearch.Filter = objFilter
@@ -108,10 +106,12 @@ def run(objOtSession, objRequest):
                 strCarNumber = objCar.Fields("SerialNumber").TValue
                 objFolder = objOtSession.RequestFolders("Trips")
                 objFilter = objFolder.MakeFilter()
-                #This filter is broken due SetSearchExpression cant use Null values needed for EndReadings
-                objFilter.SetSearchExpression(f"Car.SerialNumber:{strCarNumber} EndReadings:<=0")
-                '''objFilter.UserField("Car") = objCar
-                objFilter.UserField("EndReadings") = None'''
+                objFilter1 = objFolder.MakeFilter()
+                objFilter.otFilter.SetUserField("Car", objCar)
+                objFilter.objCar("EndReadings", None)
+                objFilter.otFilter.SetUserField("Car", objCar)
+                objFilter.objCar("End", None)
+                objFilter.Combine(objFilter1, 2) #2 = Or
                 objSearch = objFolder.CreateSearchRequest()
                 objSearch.UseDatabaseLocks = False
                 objSearch.Filter = objFilter
