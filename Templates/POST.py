@@ -50,8 +50,6 @@ JSON
 def run(objOtSession, objRequest): 
 #objOtSession - Already connected to server otSession object (see OMNITRACKERs admin guide). Dont need to close session - its controls outside of this module
 #objRequest - Recieved by gateway HTTP request (see Flask documentation)
-    from Modules.BaseFunctions import WriteLog
-    WriteLog(f"Executing request ({objRequest.method}) {objRequest.path}", "DEBUG")
     strAPIMethod = "POST" #Use the required type of request (GET, POST, PUT, PATCH, etc.)
     objResponse = {}
     intCode = 200 #HTTP response status code
@@ -68,5 +66,4 @@ def run(objOtSession, objRequest):
         objResponse["Error"] = "Incorrect API method"
         intCode = 404
 
-    WriteLog(f"Request ({objRequest.method}) {objRequest.path} executed sucsessfull", "DEBUG")
     return objResponse, intCode

@@ -113,7 +113,8 @@ def RunApiMethod(strAPIMethod):
         objAPIModule = import_module(f"API.{strAPIModule}", "gateway")
     except Exception as objException:
         objAPIModule = None
-        WriteLog(f"{request.method} {strAPIMethod} not found", "WARNING")
+        strExeption = str(objException)
+        WriteLog(f"{request.method} {strAPIMethod} - Exception: {strExeption}", "WARNING")
         abort(404, description="API Method not found")
         return jsonify(objAPIModule)
     if not objAPIModule is None:

@@ -72,15 +72,11 @@ JSON
 #/Documentation
 """
 
-
 def run(objOtSession, objRequest):
-    from Modules.BaseFunctions import WriteLog
     from datetime import datetime
-    WriteLog(f"Executing request ({objRequest.method}) /Assets/GetCarState", "DEBUG")
     strAPIMethod = "POST" #Use the required type of request (GET, POST, PUT, PATCH, etc.)
     objResponse = {}
     intCode = 200
-
     strError = ""
     strTripID = ""
     strID = ""
@@ -92,9 +88,9 @@ def run(objOtSession, objRequest):
             #Ищем транспорт с переданным госномером
             objFolder = objOtSession.RequestFolders("FLD_ConfigItems")
             objFilter = objFolder.MakeFilter()
-            objFilter.objCar("SerialNumber", strID)
-            objFilter.objCar("RefCIType.Number", "0122")
-            objFilter.objCar("State", "Active")
+            objFilter.SetUserField("SerialNumber", strID)
+            objFilter.SetUserField("RefCIType.Number", "0122")
+            objFilter.SetUserField("State", "Active")
             objSearch = objFolder.CreateSearchRequest()
             objSearch.UseDatabaseLocks = False
             objSearch.Filter = objFilter
@@ -107,10 +103,10 @@ def run(objOtSession, objRequest):
                 objFolder = objOtSession.RequestFolders("Trips")
                 objFilter = objFolder.MakeFilter()
                 objFilter1 = objFolder.MakeFilter()
-                objFilter.otFilter.SetUserField("Car", objCar)
-                objFilter.objCar("EndReadings", None)
-                objFilter.otFilter.SetUserField("Car", objCar)
-                objFilter.objCar("End", None)
+                objFilter.SetUserField("Car", objCar)
+                objFilter.SetUserField("EndReadings", None)
+                objFilter1.SetUserField("Car", objCar)
+                objFilter1.SetUserField("End", None)
                 objFilter.Combine(objFilter1, 2) #2 = Or
                 objSearch = objFolder.CreateSearchRequest()
                 objSearch.UseDatabaseLocks = False
@@ -138,5 +134,4 @@ def run(objOtSession, objRequest):
         objResponse["TripID"] = strTripID
     if len(strError) > 0:
         objResponse["Error"] = strError
-    WriteLog(f"Request ({objRequest.method}) /Assets/GetCarState executed sucsessfull", "DEBUG")
     return objResponse, intCode
