@@ -1,42 +1,198 @@
-import Modules.BaseFunctions as BaseFunctions
-import Modules.OMNIRACKER as OMNIRACKER
-import os, threading, time
+#Gateway configuration parameters
 
-if __name__ == '__main__':
-    #Read configuration file
-    colConfig = BaseFunctions.LoadConfig(os.path.dirname(__file__))
-    OMNIRACKER.InitializeConfig(colConfig)
-    BaseFunctions.WriteLog(" Running OMNITRACKER API gateway")
-
-    #Update and regenerate APIs documentation
-    BaseFunctions.WriteLog("Trying to start gateway server...")
-    objGatewayThread = threading.Thread(target=BaseFunctions.GenerateDocumentation, args=())
-    objGatewayThread.daemon = True
-    objGatewayThread.start()
-
-    #Plan old logs deletion via schedulled task in separate thread
-    BaseFunctions.WriteLog("Planing log deletion job...")
-    objLogThread = threading.Thread(target=BaseFunctions.LogDeletionSchedule, args=())
-    objLogThread.daemon = True
-    objLogThread.start()
-
-    #Start webserver in separate thread
-    BaseFunctions.WriteLog("Trying to start gateway server...")
-    objGatewayThread = threading.Thread(target=BaseFunctions.StartWebServer, args=())
-    objGatewayThread.daemon = True
-    objGatewayThread.start()
+#Path to the folder where log files will be stored
+GWLOGPATH= "./Logs"
+#Enable debug logs
+GWDEBUG = True
+#Hostname or IP address of the OMNITRACKER server   
+OTHOST = "omnidev.xnet.kz"
+#Port of the OMNITRACKER server
+OTPORT = 5085
+#Username with sufficient privilegies to access OMNITRACKER data via automation interface
+#Exacly privilegies depend on the API methods you are going to use
+OTUSER = "kim"
+#Password of the user
+OTPASSWORD = ""
+#DO NOT CHANGE ANY CODE BELOW THIS LINE
+#--------------------------------------------------------------------------------------------
 
 
-    #Each 10 seconds check that all functional threads is working and restart them, if not
-    while True:
-        if not objLogThread.is_alive():
-            BaseFunctions.WriteLog("Log deletion thread stopped. Restarting...")
-            objLogThread = threading.Thread(target=BaseFunctions.LogDeletionSchedule, args=())
-            objLogThread.daemon = True
-            objLogThread.start()
-        if not objGatewayThread.is_alive():
-            BaseFunctions.WriteLog("Gateway thread stopped. Restarting...")
-            objGatewayThread = threading.Thread(target=BaseFunctions.StartWebServer, args=())
-            objGatewayThread.daemon = True
-            objGatewayThread.start()
-        time.sleep(10)
+
+
+#--------------------------------------------------------------------------------------------
+#Write logmessage to current logfile. Log files location defines if gateway.ini
+#Logfile naming use YYYY-MM-DD scheme
+#5 levels of messages available: 
+#  - DEBUG (only if GWdebug in gateway.ini is true)
+#  - INFO (default if type is empty or incorrect)
+#  - WARNING
+#  - ERROR
+#  - CRITICAL
+def WriteLog(strMessage, strType=""):
+        from datetime import datetime, date
+        global strLogPath, colConfig
+        strLogFile = GWLOGPATH + date.today().strftime("%Y-%m-%d") + ".log"
+        match strType:
+            case "DEBUG":
+                if GWDEBUG:
+                    strMessage = " - DEBUG: " + strMessage
+                else:
+                    strMessage = ""
+            case "", "INFO":
+                strMessage = " - INFO: " + strMessage
+            case "WARNING":
+                strMessage = " - WARNING: " + strMessage
+            case "ERROR":
+                strMessage = " - ERROR: " + strMessage
+            case "CRITICAL":
+                strMessage = " - CRITICAL: " + strMessage
+            case "NONE":
+                strMessage = " " + strMessage
+            case _:
+                strMessage = " - INFO: " + strMessage
+        if len(strMessage) > 0:
+            try:
+                with open(strLogFile, 'a', encoding='utf-8') as flLog:
+                    flLog.write(f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}{strMessage}\n")
+                    flLog.close()
+            except Exception as objExeption:
+                pass
+
+#--------------------------------------------------------------------------------------------
+#Connection to OMNITRACKER server via COM interface
+#Returns OMNITRACKER session object if connection is sucsessfull, otherwise - None, and write error to log
+def ConnectToOMNITRACKER():
+    try:
+        import win32com.client, pythoncom
+        objOTapp = win32com.client.Dispatch("OtAut.OtApplication", pythoncom.CoInitialize())
+        objOtSession = objOTapp.MakeSession(OTHOST, OTPORT, OTUSER, OTPASSWORD)
+        return objOtSession
+    except Exception as objExeption:
+        strExeption = str(objExeption)
+        WriteLog(f"Failed to connect to OMNITRACKER server with error: {strExeption}", "CRITICAL")
+        objOTapp = None
+        objOtSession = None
+        return None
+
+
+#--------------------------------------------------------------------------------------------
+#Main function starting web server and handling API requests
+import os
+from importlib import import_module
+from flask import Flask, request, abort, jsonify, render_template
+
+objApp = Flask(__name__)
+
+@objApp.errorhandler(404)
+def Error404(strError):
+    return jsonify(error=str(strError)), 404
+
+@objApp.errorhandler(503)
+def Error503(strError):
+    return jsonify(error=str(strError)), 503
+
+@objApp.errorhandler(502)
+def Error502(strError):
+    return jsonify(error=str(strError)), 502
+
+#API method handler
+#To add new API method, create new file in API folder with the name of the method
+#For example, for method "GetUser", create file "API/GetUser.py"
+#In the file, create function "run(request)" that will handle the request
+#The function should return the response as a JSON object
+#Example of API method files can be found in the MethodTemplates folder
+@objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST'])
+def RunApiMethod(strAPIMethod):
+    WriteLog(f"Incomming connection: {request.method} {strAPIMethod}", "DEBUG")
+    #Checking that API method exitst
+    try:
+        strAPIModule = strAPIMethod.replace("/", ".")
+        WriteLog(f"{request.method} {strAPIMethod} recieved", "DEBUG")
+        objAPIModule = import_module(f"API.{strAPIModule}", "gateway")
+    except Exception as objException:
+        objAPIModule = None
+        WriteLog(f"{request.method} {strAPIMethod} not found", "WARNING")
+        abort(404, description="API Method not found")
+        return jsonify(objAPIModule)
+    if not objAPIModule is None:
+    #Creating OMNITRACKER session to execute request
+        objOtSession = ConnectToOMNITRACKER()
+        if not objOtSession is None:
+            WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
+            #Execute request
+            try:
+                strAnswer, intCode = objAPIModule.run(objOtSession, request)
+                objOtSession.Logoff
+                WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
+                return jsonify(strAnswer), int(intCode)
+            except Exception as objException:
+                strExeption = str(objException)
+                WriteLog(f"Execution error: {request.method} {strAPIMethod} - {strExeption} ", "ERROR")
+                objOtSession.Logoff
+                WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
+                return jsonify(f"Internal server error: {strExeption}"), 502
+            #Closing OMNITRACKER session
+        else:
+            #abort(503, description="Gateway error: Unable connect to OMNITRACKER server. Try later.")
+            return jsonify({"error": "Unable connect to OMNITRACKER server. Try later."}), 503
+        
+@objApp.route('/', methods=['GET'])
+def GenerateDocumentation():
+    from pathlib import Path
+    import os, markdown
+    from datetime import datetime
+
+    WriteLog("Documentation request recieved, start build documentation page", "DEBUG")
+    strFolder = str(Path(__file__).parent)
+    strHTML = Path(strFolder + "/Templates/Documentation.html").read_text()
+    strContents = "<ul>"
+    strHTMLBody = ""
+
+    colPyList = []
+    #Function to iterate python files in API folder and subfolders
+    WriteLog("Searching for API methods", "DEBUG")
+    def IteratePyFiles(strPath):
+        from glob import iglob
+        import os
+
+        nonlocal colPyList
+
+        colFiles = iglob("**/*", root_dir=strPath, recursive=True)
+        for objFile in colFiles:
+            if os.path.isdir(str(objFile)) == True:
+                IteratePyFiles(str(objFile))
+            else:
+                strFileName, strExtension = os.path.splitext(str(objFile))
+                if strExtension == ".py":
+                    colPyList.append(str(objFile))
+    #Collect all python files in API folder and subfolders to colPyList
+    IteratePyFiles(strFolder + "/API/")
+    #Iterate collected python files and generate documentation page
+    i = 1
+    WriteLog("Build documentation HTML", "DEBUG")
+    for strFile in colPyList:
+        strFileName, strExtension = os.path.splitext(strFile)
+        #Add link to table of contents
+        strContents += f"<li><a href=#block{i}>API/{strFileName}</a></li>"
+        WriteLog(f" - {strFileName}")
+        #Add method documentation block
+        strDocBlock = Path(strFolder + "/API/" + strFile).read_text(encoding="utf8")
+        strDocBlock = strDocBlock.partition("#Documentation")[2]
+        strDocBlock = strDocBlock.partition("#/Documentation")[0]
+        if len(strDocBlock) == 0:
+            strDocBlock = "Документация по данному модулю не предоставлена"
+        #Add block basement
+        strHTMLBody += f"<br><br><br><h3 id=block{i}>API/{strFileName}</h3>"
+        strHTMLBody += markdown.markdown(strDocBlock, extensions=["extra", "sane_lists"])
+        strHTMLBody += "<br><br><a href=#TOC>Назад к содержанию</a><br><br><hr>"
+        #Next module
+        i += 1
+    strContents += "</ul>"
+    strHTML = strHTML.replace("$TableOfContents$", f"{strContents}")
+    strHTML = strHTML.replace("$Body$", f"{strHTMLBody}")
+    strHTML = strHTML.replace("$Now$", datetime.now().strftime('%d-%m-%Y %H:%M:%S'))
+    WriteLog("Documentation complete send answer", "DEBUG")
+    return strHTML, 200
+
+#Start web server
+objApp.run(use_reloader=False)
