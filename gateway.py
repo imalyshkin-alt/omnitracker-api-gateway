@@ -32,8 +32,15 @@ OTPASSWORD = ""
 #  - CRITICAL
 def WriteLog(strMessage, strType=""):
         from datetime import datetime, date
+        from os import path, makedirs
         global strLogPath, colConfig
-        strLogFile = GWLOGPATH + date.today().strftime("%Y-%m-%d") + ".log"
+        strLogPath = GWLOGPATH
+        if strLogPath[0] == '.':
+            strLogPath = os.path.dirname(__file__) + strLogPath[1:]
+        if strLogPath[-1] != '/':
+            strLogPath += '/'
+        os.makedirs(strLogPath, exist_ok=True)
+        strLogFile = strLogPath + date.today().strftime("%Y-%m-%d") + ".log"
         match strType:
             case "DEBUG":
                 if GWDEBUG:
@@ -201,6 +208,7 @@ def GenerateDocumentation():
     for strFile in colPyList:
         strFileName, strExtension = os.path.splitext(strFile)
         #Add link to table of contents
+        strFileName = strFileName.replace("\\", "/")
         strContents += f"<li><a href=#block{i}>API/{strFileName}</a></li>"
         WriteLog(f" - {strFileName}")
         #Add method documentation block

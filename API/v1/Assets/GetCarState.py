@@ -8,7 +8,7 @@
 
 **Пример запроса:**
 ```
-POST https://$gatewayURL$:$gatewayPort$/API/Assets/GetCarState
+POST https://$URL$:$Port$/API/v1/Assets/GetCarState
 
 JSON
     {
@@ -20,7 +20,7 @@ JSON
 ```
 
 ```
-POST https://$gatewayURL$:$gatewayPort$/API/Assets/GetCarState
+POST https://$URL$:$Port$/API/v1/Assets/GetCarState
 
 JSON
     {
