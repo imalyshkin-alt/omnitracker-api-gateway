@@ -1,4 +1,7 @@
 __pycache__/
 API/__pycache__/
+API/V1/__pycache__/
 Logs/
 .ds_store
+.vscode/
+.venv/
