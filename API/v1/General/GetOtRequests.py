@@ -9,7 +9,7 @@
 
 **Пример запроса:**
 ```
-POST https://$gatewayURL$:$gatewayPort$/API/General/GetOtRequests
+POST https://$gatewayURL$:$gatewayPort$/API/v1/General/GetOtRequests
 
 JSON
     {
@@ -94,37 +94,48 @@ def run(objOtSession, objRequest):
     #Выход: Найденный объект, либо Null, если объект не был найден
     def FindObject(strNumber):
         objReturn = None
-        strFolder, intNumber = strNumber.split("-", 2)
-        #Сначала выполняем поиск в справочнике каталогов ОТ по префиксу, чтобы понять к какой папке относится объект
-        objFolder = objOtSession.RequestFolders("System:FolderDirectory")
-        objFilter = objFolder.MakeFilter()
-        objFilter1 = objFolder.MakeFilter()
-        objFilter.SetUserField("Prefix", strFolder)
-        objFilter1.SetUserField("AdditionalPrefixes", "*" & strFolder & "*")
-        objFilter1.SetAllowWildcards("AdditionalPrefixes", True)
-        objFilter.Combine(objFilter1, 2) #otCombinationOr
-        objSearch = objFolder.CreateSearchRequest()
-        objSearch.UseDatabaseLocks = False
-        objSearch.Filter = objFilter
-        colRecords = objSearch.Execute()
-        if colRecords.Count > 0:
-            #Если в ОТ есть каталоги, в которых используются такие префиксы, ищем объект в каждом каталоге, пока не найдем
-            try:
-                for objRecord in colRecords:
-                    objOTFolder = objOtSession.RequestFolders(objRecord.Fields("Alias").TValue)
-                    objFilter = objOTFolder.MakeFilter()
-                    objFilter.SetUserField("Number", intNumber)
-                    objSearch = objOTFolder.CreateSearchRequest()
-                    objSearch.UseDatabaseLocks = False
-                    objSearch.Filter = objFilter
-                    objSearch.Recursive = True
-                    colObjects = objSearch.Execute
-                    if colObjects.Count > 0:
-                        objReturn = colObjects(0)
-                        break
-            except:
-                pass
+        if strNumber.find("-") > -1:
+            strFolder, intNumber = strNumber.split("-", 2)
+            #Сначала выполняем поиск в справочнике каталогов ОТ по префиксу, чтобы понять к какой папке относится объект
+            objFolder = objOtSession.RequestFolders("System:FolderDirectory")
+            objFilter = objFolder.MakeFilter()
+            objFilter1 = objFolder.MakeFilter()
+            objFilter.SetUserField("Prefix", strFolder)
+            objFilter1.SetUserField("AdditionalPrefixes", f"*{strFolder}*")
+            objFilter1.SetAllowWildcards("AdditionalPrefixes", True)
+            objFilter.Combine(objFilter1, 2) #otCombinationOr
+            objSearch = objFolder.CreateSearchRequest()
+            objSearch.UseDatabaseLocks = False
+            objSearch.Filter = objFilter
+            colRecords = objSearch.Execute()
+            if colRecords.Count > 0:
+                #Если в ОТ есть каталоги, в которых используются такие префиксы, ищем объект в каждом каталоге, пока не найдем
+                try:
+                    for objRecord in colRecords:
+                        objOTFolder = objOtSession.RequestFolders(objRecord.Fields("Alias").TValue)
+                        objFilter = objOTFolder.MakeFilter()
+                        objFilter.SetUserField("Number", intNumber)
+                        objSearch = objOTFolder.CreateSearchRequest()
+                        objSearch.UseDatabaseLocks = False
+                        objSearch.Filter = objFilter
+                        objSearch.Recursive = True
+                        colObjects = objSearch.Execute()
+                        if colObjects.Count > 0:
+                            objReturn = colObjects(0)
+                            break
+                except:
+                    pass
         return objReturn
+
+    def GenerateRichClientObjectLink(objRequest):
+        strLink = f"/[{objRequest.Fields("Number").Value}]/{objRequest.UniqueId}"
+        objFolder = objRequest.RequestFolder
+        strLink = "/" + objFolder.Name + strLink
+        while not objFolder.ParentFolder is None:
+            strLink = "/" + objFolder.Name + strLink
+            objFolder = objFolder.ParentFolder
+        strLink = f"ot://{objOtSession.Hostname}:{objOtSession.Portnumber}{strLink}"
+        return strLink
 
     #Функция преобразует переданный в нее объект в словарь, содержащий стандартный набор данных об объекте
     def ConvertRequestToDict(objRequest):
@@ -157,12 +168,12 @@ def run(objOtSession, objRequest):
         #Ссылка на открытие объекта в клиенте ОТ
         objURL = {}
         objURL["Title"] = "Открыть этот объект в OMNITRACKER"
-        objURL["Value"] = objApplication.GenerateRichClientObjectLink(objRequest.UniqueId)
+        objURL["Value"] = GenerateRichClientObjectLink(objRequest)
         objDict["URLs"].append(objURL)
         #Ссылка на открытие объекта в веб клиенте ОТ
         objURL = {}
         objURL["Title"] = "Открыть этот объект в веб клиенте OMNITRACKER"
-        objURL["Value"] = objApplication.GenerateRichClientObjectLink(objRequest.UniqueId)
+        objURL["Value"] = objOtSession.GetSystemParameter("XNetSettings", "OmnitrackerObjectURL") + str(objRequest.UniqueId)
         objDict["URLs"].append(objURL)
         #Опционально - Ссылка на расчет сделки
         try:
@@ -225,7 +236,7 @@ def run(objOtSession, objRequest):
         colErrNumbers = []
         colErrTextString = []
         colRequestsDic = [] #Пока в отдельную коллекцию соберем словари-объекты найденных объектов ОТ, и позже поместим ее в словарь ответа
-        colRequests = objOtSession.CreateRequestList #Тут будем собирать список всех найденных объектов, чтобы не доабвлять их в ответ дважды
+        strReqNumbers = "" #Тут будем собирать список всех найденных объектов, чтобы не доабвлять их в ответ дважды
 
         #Сначала разбираем идентификаторы, полученные в параметре UniqueIDs
         try:
@@ -233,16 +244,16 @@ def run(objOtSession, objRequest):
             for strUniqueId in colUniqueIDs:
                 #Если оказалось, что GetRequestByUniqueId не нашла объекта с таким ID, записываем его в ошибки. В противном случае - собираем информацию по нему и добавляем в ответ
                 objRequest = objOtSession.GetRequestByUniqueId(strUniqueId)
-                if not colRequests.IsMember(objRequest):
-                    try:
-                        #Этой конструкцией мы проверям что GetRequestByUniqueId действиетльно вернула объект, и из него можно извлечь данные.
-                        strUniqueId = 0
-                        strUniqueId = objRequest.UniqueId
-                        if int(strUniqueId) > 0:
+                try:
+                    #Этой конструкцией мы проверям что GetRequestByUniqueId действиетльно вернула объект, и из него можно извлечь данные.
+                    strUniqueId = 0
+                    strUniqueId = objRequest.UniqueId
+                    if int(strUniqueId) > 0:
+                        if strReqNumbers.find(objRequest.Fields("Number").Value) == -1:
                             colRequestsDic.append(ConvertRequestToDict(objRequest))
-                            colRequests.AddExisting(objRequest)
-                    except:
-                        colErrUniqueIDs.append(strUniqueId)
+                            strReqNumbers += objRequest.Fields("Number").Value + "; "
+                except:
+                    colErrUniqueIDs.append(strUniqueId)
         except:
             pass
 
@@ -253,9 +264,9 @@ def run(objOtSession, objRequest):
                 #Если оказалось, что FindObject не нашла объекта с таким ID, записываем его в ошибки. В противном случае - собираем информацию по нему и добавляем в ответ
                 objRequest = FindObject(strNumber)
                 if not objRequest is None:
-                    if not colRequests.IsMember(objRequest):
+                    if strReqNumbers.find(objRequest.Fields("Number").Value) == -1:
                         colRequestsDic.append(ConvertRequestToDict(objRequest))
-                        colRequests.AddExisting(objRequest)
+                        strReqNumbers += objRequest.Fields("Number").Value + "; "
                 else:
                     colErrNumbers.append(strNumber)
         except:
@@ -263,17 +274,18 @@ def run(objOtSession, objRequest):
 
         #И на последок разбираем идентификаторы, полученные в параметре TextString
         try:
-            strTextString = objRequestData(["TextString"])
+            strTextString = objRequestData["TextString"]
+            print(strTextString)
             #Проверяем наличие паттерна номера объекта в полученной строке
             from re import findall
-            colNumbers = findall("[a-zA-Z]+-[0-9]+",strTextString)
+            colNumbers = findall("[a-zA-Z]+-[0-9]+", strTextString)
             #Если паттерны найдены, перебираем их все в поисках значений
             for strNumber in colNumbers:
                 objRequest = FindObject(strNumber)
                 if not objRequest is None:
-                    if not colRequests.IsMember(objRequest):
+                    if strReqNumbers.find(objRequest.Fields("Number").Value) == -1:
                         colRequestsDic.append(ConvertRequestToDict(objRequest))
-                        colRequests.AddExisting(objRequest)
+                        strReqNumbers += objRequest.Fields("Number").Value + "; "
                 else:
                     colErrTextString.append(strNumber)
         except:

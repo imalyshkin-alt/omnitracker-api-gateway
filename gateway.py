@@ -12,7 +12,7 @@ OTHOST = "omnidev.xnet.kz"
 OTPORT = 5085
 #Username with sufficient privilegies to access OMNITRACKER data via automation interface
 #Exacly privilegies depend on the API methods you are going to use
-OTUSER = "kim"
+OTUSER = ""
 #Password of the user
 OTPASSWORD = ""
 #DO NOT CHANGE ANY CODE BELOW THIS LINE
@@ -124,12 +124,12 @@ def RunApiMethod(strAPIMethod):
                 WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
                 return flask.jsonify(strAnswer), int(intCode)
             except Exception as objException:
+                #Closing OMNITRACKER session
                 strExeption = str(objException)
                 WriteLog(f"Execution error: {flask.request.method} {strAPIMethod} - {strExeption} ", "ERROR")
                 objOtSession.Logoff
                 WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
                 return flask.jsonify(f"Internal server error: {strExeption}"), 502
-            #Closing OMNITRACKER session
         else:
             #abort(503, description="Gateway error: Unable connect to OMNITRACKER server. Try later.")
             return flask.jsonify({"error": "Unable connect to OMNITRACKER server. Try later."}), 503
