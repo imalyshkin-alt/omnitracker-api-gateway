@@ -60,7 +60,7 @@ def run(objOtSession, objRequest):
 
         #Place here a code that will form a response to a request
         #Your code must return dictionary, named objResponse, and HTTP responce status code in intCode variable
-        #Its already created, so fel free user objResponse["key"] = "Value" to add values
+        #Its already created, so fel free use objResponse["key"] = "Value" to add values
         #This dictionary automatically will convert to JSON response
     else:
         objResponse["Error"] = "Incorrect API method"

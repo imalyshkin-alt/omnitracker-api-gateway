@@ -3,7 +3,7 @@
 #Path to the folder where log files will be stored
 GWLOGPATH= "./Logs"
 #Enable debug logs
-GWDEBUG = True
+GWDEBUG = False
 #Contact email address for support requests
 GWCONTACTEMAIL = "development@xnet.kz"
 #Hostname or IP address of the OMNITRACKER server   
@@ -88,21 +88,9 @@ def ConnectToOMNITRACKER():
 #Main function starting web server and handling API requests
 import os
 from importlib import import_module
-from flask import Flask, request, abort, jsonify, render_template
+import flask #import Flask, request, abort, jsonify
 
-objApp = Flask(__name__)
-
-@objApp.errorhandler(404)
-def Error404(strError):
-    return jsonify(error=str(strError)), 404
-
-@objApp.errorhandler(503)
-def Error503(strError):
-    return jsonify(error=str(strError)), 503
-
-@objApp.errorhandler(502)
-def Error502(strError):
-    return jsonify(error=str(strError)), 502
+objApp = flask.Flask(__name__)
 
 #API method handler
 #To add new API method, create new file in API folder with the name of the method
@@ -112,39 +100,39 @@ def Error502(strError):
 #Example of API method files can be found in the MethodTemplates folder
 @objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST'])
 def RunApiMethod(strAPIMethod):
-    WriteLog(f"Incomming connection: {request.method} {strAPIMethod}", "DEBUG")
+    WriteLog(f"Incomming connection: {flask.request.method} {strAPIMethod}", "DEBUG")
     #Checking that API method exitst
     try:
         strAPIModule = strAPIMethod.replace("/", ".")
-        WriteLog(f"{request.method} {strAPIMethod} recieved", "DEBUG")
+        WriteLog(f"{flask.request.method} {strAPIMethod} recieved", "DEBUG")
         objAPIModule = import_module(f"API.{strAPIModule}", "gateway")
     except Exception as objException:
         objAPIModule = None
         strExeption = str(objException)
-        WriteLog(f"{request.method} {strAPIMethod} - Exception: {strExeption}", "WARNING")
-        abort(404, description="API Method not found")
-        return jsonify(objAPIModule)
+        WriteLog(f"{flask.request.method} {strAPIMethod} - Exception: {strExeption}", "WARNING")
+        flask.abort(404, description="API Method not found")
+        return flask.jsonify(objAPIModule)
     if not objAPIModule is None:
     #Creating OMNITRACKER session to execute request
         objOtSession = ConnectToOMNITRACKER()
         if not objOtSession is None:
-            WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
+            WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
             #Execute request
             try:
-                strAnswer, intCode = objAPIModule.run(objOtSession, request)
+                strAnswer, intCode = objAPIModule.run(objOtSession, flask.request)
                 objOtSession.Logoff
-                WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
-                return jsonify(strAnswer), int(intCode)
+                WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
+                return flask.jsonify(strAnswer), int(intCode)
             except Exception as objException:
                 strExeption = str(objException)
-                WriteLog(f"Execution error: {request.method} {strAPIMethod} - {strExeption} ", "ERROR")
+                WriteLog(f"Execution error: {flask.request.method} {strAPIMethod} - {strExeption} ", "ERROR")
                 objOtSession.Logoff
-                WriteLog(f"{request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
-                return jsonify(f"Internal server error: {strExeption}"), 502
+                WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
+                return flask.jsonify(f"Internal server error: {strExeption}"), 502
             #Closing OMNITRACKER session
         else:
             #abort(503, description="Gateway error: Unable connect to OMNITRACKER server. Try later.")
-            return jsonify({"error": "Unable connect to OMNITRACKER server. Try later."}), 503
+            return flask.jsonify({"error": "Unable connect to OMNITRACKER server. Try later."}), 503
         
 @objApp.route('/', methods=['GET'])
 def TestConnection():
@@ -243,5 +231,7 @@ $DocumentationBody$""")
     WriteLog("Documentation complete send answer", "DEBUG")
     return strHTML, 200
 
-#Start web server
-objApp.run(use_reloader=False)
+#Start local web server if we are in debug mode
+if GWDEBUG == True:
+    WriteLog("Starting gateway in debug mode. DONT USE IT ON YOUR PRODUCTION SITE", "DEBUG")
+    objApp.run(use_reloader=False)
