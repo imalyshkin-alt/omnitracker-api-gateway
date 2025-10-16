@@ -38,7 +38,7 @@ JSON
 
 - *200* Запрос выполнен успешно
 - *400* :
-    - 
+    - Global variable not found: Глобальная переменная с указанным именем не найдена
 - *404* Incorrect API method: Запрос выполнен с типом, отличным от POST
 
 #/Documentation
