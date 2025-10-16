@@ -13,7 +13,7 @@ POST https://$gatewayURL$:$gatewayPort$/API/v1/General/GetOtRequests
 
 JSON
     {
-    '{"UniqueIDs":["", ""],
+    {"UniqueIDs":["", ""],
     "Numbers":["",""],
     "TextString":""}
     }
