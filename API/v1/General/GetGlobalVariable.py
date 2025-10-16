@@ -66,8 +66,8 @@ def run(objOtSession, objRequest):
         colObjects = objSearch.Execute()
         if colObjects.Count > 0:
             objGlobalVariable = colObjects(0)
-            objResponse["Name"] = objGlobalVariable.Title
-            objResponse["Value"] = objGlobalVariable.Value
+            objResponse["Name"] = objGlobalVariable.Fields("Title").TValue
+            objResponse["Value"] = objGlobalVariable.Fields("Value").TValue
         else:
             objResponse["Error"] = "Global variable not found"
             intCode = 400
