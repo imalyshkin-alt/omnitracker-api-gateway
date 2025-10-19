@@ -101,38 +101,52 @@ objApp = flask.Flask(__name__)
 @objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST'])
 def RunApiMethod(strAPIMethod):
     WriteLog(f"Incomming connection: {flask.request.method} {strAPIMethod}", "DEBUG")
-    #Checking that API method exitst
-    try:
-        strAPIModule = strAPIMethod.replace("/", ".")
-        WriteLog(f"{flask.request.method} {strAPIMethod} recieved", "DEBUG")
-        objAPIModule = import_module(f"API.{strAPIModule}", "gateway")
-    except Exception as objException:
-        objAPIModule = None
-        strExeption = str(objException)
-        WriteLog(f"{flask.request.method} {strAPIMethod} - Exception: {strExeption}", "WARNING")
-        flask.abort(404, description="API Method not found")
-        return flask.jsonify(objAPIModule)
-    if not objAPIModule is None:
-    #Creating OMNITRACKER session to execute request
-        objOtSession = ConnectToOMNITRACKER()
-        if not objOtSession is None:
-            WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
-            #Execute request
-            try:
-                strAnswer, intCode = objAPIModule.run(objOtSession, flask.request)
-                objOtSession.Logoff
-                WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
-                return flask.jsonify(strAnswer), int(intCode)
-            except Exception as objException:
-                #Closing OMNITRACKER session
-                strExeption = str(objException)
-                WriteLog(f"Execution error: {flask.request.method} {strAPIMethod} - {strExeption} ", "ERROR")
-                objOtSession.Logoff
-                WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
-                return flask.jsonify(f"Internal server error: {strExeption}"), 502
+    if GWDEBUG == False:
+        #Checking that API method exitst
+        try:
+            strAPIModule = strAPIMethod.replace("/", ".")
+            WriteLog(f"{flask.request.method} {strAPIMethod} recieved", "DEBUG")
+            objAPIModule = import_module(f"API.{strAPIModule}", "gateway")
+        except Exception as objException:
+            objAPIModule = None
+            strExeption = str(objException)
+            WriteLog(f"{flask.request.method} {strAPIMethod} - Exception: {strExeption}", "WARNING")
+            flask.abort(404, description="API Method not found")
+            return flask.jsonify(objAPIModule)
+        if not objAPIModule is None:
+        #Creating OMNITRACKER session to execute request
+            objOtSession = ConnectToOMNITRACKER()
+            if not objOtSession is None:
+                WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
+                #Execute request
+                try:
+                    strAnswer, intCode = objAPIModule.run(objOtSession, flask.request)
+                    return flask.jsonify(strAnswer), int(intCode)
+                except Exception as objException:
+                    #Closing OMNITRACKER session
+                    strExeption = str(objException)
+                    WriteLog(f"Execution error: {flask.request.method} {strAPIMethod} - {strExeption} ", "ERROR")
+                    
+                    return flask.jsonify(f"Internal server error: {strExeption}"), 502
+                finally:
+                    if not objOtSession is None:
+                        objOtSession.Logoff
+                        WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
+            else:
+                #abort(503, description="Gateway error: Unable connect to OMNITRACKER server. Try later.")
+                return flask.jsonify({"error": "Unable connect to OMNITRACKER server. Try later."}), 503
         else:
-            #abort(503, description="Gateway error: Unable connect to OMNITRACKER server. Try later.")
-            return flask.jsonify({"error": "Unable connect to OMNITRACKER server. Try later."}), 503
+            #In debug mode, do not use error handling to simplify API method debugging
+            strAPIModule = strAPIMethod.replace("/", ".")
+            WriteLog(f"{flask.request.method} {strAPIMethod} recieved", "DEBUG")
+            objAPIModule = import_module(f"API.{strAPIModule}", "gateway")
+            objOtSession = ConnectToOMNITRACKER()
+            WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
+            strAnswer, intCode = objAPIModule.run(objOtSession, flask.request)
+            if not objOtSession is None:
+                objOtSession.Logoff
+                WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
+            return flask.jsonify(strAnswer), int(intCode)
         
 @objApp.route('/', methods=['GET'])
 def TestConnection():
@@ -157,6 +171,11 @@ def TestConnection():
     strHTMLBody += f"<li><a href=mailto:{GWCONTACTEMAIL}>Написать в поддержку</a></li>"
     strHTMLBody += "</ul>"
     strHTML = strHTML.replace("$Body$", strHTMLBody)
+    return strHTML, 200
+
+@objApp.route('/IsAlive', methods=['GET'])
+def IsAlive():
+    strHTML = "Gateway is alive"
     return strHTML, 200
 
 @objApp.route('/Documentation', methods=['GET'])
@@ -216,7 +235,6 @@ def GenerateDocumentation():
     strHTML = strHTML.replace("$Body$", """<h1>Документация по API OMNITRACKER</h1>
 <p>
     <b>Обновлена:</b> $Now$ <br><br>
-
     Данная документация автоматически формируется из документации отдельных API методов, реализованных на стороне OMNITRACKER API gateway. 
     Если документация по какому-либо из модулей недостаточна, либо не точна, необходимо сообщить об этом автору метода, по электронной почте, указанной в описании метода.
 </p>
@@ -234,4 +252,4 @@ $DocumentationBody$""")
 #Start local web server if we are in debug mode
 if GWDEBUG == True:
     WriteLog("Starting gateway in debug mode. DONT USE IT ON YOUR PRODUCTION SITE", "DEBUG")
-    objApp.run(use_reloader=False)
+    objApp.run(host="0.0.0.0", use_reloader=False)
