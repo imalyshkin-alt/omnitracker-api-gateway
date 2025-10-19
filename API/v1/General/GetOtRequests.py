@@ -13,9 +13,9 @@ POST https://$gatewayURL$:$gatewayPort$/API/v1/General/GetOtRequests
 
 JSON
     {
-    {"UniqueIDs":["", ""],
-    "Numbers":["",""],
-    "TextString":""}
+        "UniqueIDs":["", ""],
+        "Numbers":["",""],
+        "TextString":""
     }
 ```
 
@@ -275,7 +275,6 @@ def run(objOtSession, objRequest):
         #И на последок разбираем идентификаторы, полученные в параметре TextString
         try:
             strTextString = objRequestData["TextString"]
-            print(strTextString)
             #Проверяем наличие паттерна номера объекта в полученной строке
             from re import findall
             colNumbers = findall("[a-zA-Z]+-[0-9]+", strTextString)
