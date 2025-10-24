@@ -1,31 +1,8 @@
-#Gateway configuration parameters
-
-#Path to the folder where log files will be stored
-GWLOGPATH= "./Logs"
-#Enable debug logs
-GWDEBUG = False
-#Contact email address for support requests
-GWCONTACTEMAIL = "development@xnet.kz"
-#Hostname or IP address of the OMNITRACKER server   
-OTHOST = "omnidev.xnet.kz"
-#Port of the OMNITRACKER server
-OTPORT = 5085
-#Username with sufficient privilegies to access OMNITRACKER data via automation interface
-#Exacly privilegies depend on the API methods you are going to use
-OTUSER = ""
-#Password of the user
-OTPASSWORD = ""
-#DO NOT CHANGE ANY CODE BELOW THIS LINE
-#--------------------------------------------------------------------------------------------
-
-
-
-
 #--------------------------------------------------------------------------------------------
 #Write logmessage to current logfile. Log files location defines if gateway.ini
 #Logfile naming use YYYY-MM-DD scheme
 #5 levels of messages available: 
-#  - DEBUG (only if GWdebug in gateway.ini is true)
+#  - DEBUG (only if GWdebug in gateway.conf is true)
 #  - INFO (default if type is empty or incorrect)
 #  - WARNING
 #  - ERROR
@@ -34,16 +11,10 @@ def WriteLog(strMessage, strType=""):
         from datetime import datetime, date
         from os import path, makedirs
         global strLogPath, colConfig
-        strLogPath = GWLOGPATH
-        if strLogPath[0] == '.':
-            strLogPath = os.path.dirname(__file__) + strLogPath[1:]
-        if strLogPath[-1] != '/':
-            strLogPath += '/'
-        os.makedirs(strLogPath, exist_ok=True)
         strLogFile = strLogPath + date.today().strftime("%Y-%m-%d") + ".log"
         match strType:
             case "DEBUG":
-                if GWDEBUG:
+                if colConfig["Debug"]["GWdebug"]:
                     strMessage = " - DEBUG: " + strMessage
                 else:
                     strMessage = ""
@@ -74,7 +45,7 @@ def ConnectToOMNITRACKER():
     try:
         import win32com.client, pythoncom
         objOTapp = win32com.client.Dispatch("OtAut.OtApplication", pythoncom.CoInitialize())
-        objOtSession = objOTapp.MakeSession(OTHOST, OTPORT, OTUSER, OTPASSWORD)
+        objOtSession = objOTapp.MakeSession(colConfig["OMNITRACKER"]["OThost"], colConfig["OMNITRACKER"]["OTport"], colConfig["OMNITRACKER"]["OTuser"], colConfig["OMNITRACKER"]["OTpassword"])
         return objOtSession
     except Exception as objExeption:
         strExeption = str(objExeption)
@@ -86,9 +57,27 @@ def ConnectToOMNITRACKER():
 
 #--------------------------------------------------------------------------------------------
 #Main function starting web server and handling API requests
-import os
+
+
+#--------------------------------------------------------------------------------------------
+#Open config file and store it to colConfig dictionary to make it programwide acesseble 
+colConfig = None
+strLogPath = None
+import configparser, os
 from importlib import import_module
-import flask #import Flask, request, abort, jsonify
+import flask
+colConfig = configparser.ConfigParser()
+colConfig.sections()
+colConfig.read('gateway.conf', encoding='utf-8')
+#Get log path from config
+strLogPath = colConfig["Gateway"]["GWlogpath"]
+if strLogPath[0] == '.':
+    strLogPath = os.path.dirname(__file__) + strLogPath[1:]
+if strLogPath[-1] != '/':
+    strLogPath += '/'
+os.makedirs(strLogPath, exist_ok=True)
+WriteLog(" ___________________________________________________________", "NONE")
+WriteLog(f"Log path set to {strLogPath}", "DEBUG")
 
 objApp = flask.Flask(__name__)
 
@@ -101,7 +90,7 @@ objApp = flask.Flask(__name__)
 @objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST'])
 def RunApiMethod(strAPIMethod):
     WriteLog(f"Incomming connection: {flask.request.method} {strAPIMethod}", "DEBUG")
-    if GWDEBUG == False:
+    if colConfig["Debug"]["GWdebug"]==False:
         #Checking that API method exitst
         try:
             strAPIModule = strAPIMethod.replace("/", ".")
@@ -168,7 +157,7 @@ def TestConnection():
     strHTMLBody += "<h2>Ссылки:</h2>"
     strHTMLBody += "<ul>"
     strHTMLBody += "<li><a href=/Documentation>Документация по API методам</a></li>"
-    strHTMLBody += f"<li><a href=mailto:{GWCONTACTEMAIL}>Написать в поддержку</a></li>"
+    strHTMLBody += f"<li><a href=mailto:{colConfig["Gateway"]["GWcontactemail"]}>Написать в поддержку</a></li>"
     strHTMLBody += "</ul>"
     strHTML = strHTML.replace("$Body$", strHTMLBody)
     return strHTML, 200
@@ -250,6 +239,7 @@ $DocumentationBody$""")
     return strHTML, 200
 
 #Start local web server if we are in debug mode
-if GWDEBUG == True:
+if colConfig["Debug"]["GWdebug"]:
+    print("!@")
     WriteLog("Starting gateway in debug mode. DONT USE IT ON YOUR PRODUCTION SITE", "DEBUG")
     objApp.run(host="0.0.0.0", use_reloader=False)
