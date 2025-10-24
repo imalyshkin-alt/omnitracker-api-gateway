@@ -14,7 +14,7 @@ def WriteLog(strMessage, strType=""):
         strLogFile = strLogPath + date.today().strftime("%Y-%m-%d") + ".log"
         match strType:
             case "DEBUG":
-                if colConfig["Debug"]["GWdebug"]:
+                if colConfig["Debug"]["GWdebug"]=="True":
                     strMessage = " - DEBUG: " + strMessage
                 else:
                     strMessage = ""
@@ -90,7 +90,7 @@ objApp = flask.Flask(__name__)
 @objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST'])
 def RunApiMethod(strAPIMethod):
     WriteLog(f"Incomming connection: {flask.request.method} {strAPIMethod}", "DEBUG")
-    if colConfig["Debug"]["GWdebug"]==False:
+    if colConfig["Debug"]["GWdebug"]=="False":
         #Checking that API method exitst
         try:
             strAPIModule = strAPIMethod.replace("/", ".")
@@ -239,7 +239,6 @@ $DocumentationBody$""")
     return strHTML, 200
 
 #Start local web server if we are in debug mode
-if colConfig["Debug"]["GWdebug"]:
-    print("!@")
+if colConfig["Debug"]["GWdebug"]=="True":
     WriteLog("Starting gateway in debug mode. DONT USE IT ON YOUR PRODUCTION SITE", "DEBUG")
     objApp.run(host="0.0.0.0", use_reloader=False)
