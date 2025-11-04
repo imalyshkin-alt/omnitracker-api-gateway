@@ -87,7 +87,7 @@ objApp = flask.Flask(__name__)
 #In the file, create function "run(request)" that will handle the request
 #The function should return the response as a JSON object
 #Example of API method files can be found in the MethodTemplates folder
-@objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST'])
+@objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST', 'PATCH'])
 def RunApiMethod(strAPIMethod):
     WriteLog(f"Incomming connection: {flask.request.method} {strAPIMethod}", "DEBUG")
     if colConfig["Debug"]["GWdebug"]=="False":
@@ -124,18 +124,18 @@ def RunApiMethod(strAPIMethod):
             else:
                 #abort(503, description="Gateway error: Unable connect to OMNITRACKER server. Try later.")
                 return flask.jsonify({"error": "Unable connect to OMNITRACKER server. Try later."}), 503
-        else:
-            #In debug mode, do not use error handling to simplify API method debugging
-            strAPIModule = strAPIMethod.replace("/", ".")
-            WriteLog(f"{flask.request.method} {strAPIMethod} recieved", "DEBUG")
-            objAPIModule = import_module(f"API.{strAPIModule}", "gateway")
-            objOtSession = ConnectToOMNITRACKER()
-            WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
-            strAnswer, intCode = objAPIModule.run(objOtSession, flask.request)
-            if not objOtSession is None:
-                objOtSession.Logoff
-                WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
-            return flask.jsonify(strAnswer), int(intCode)
+    else:
+        #In debug mode, do not use error handling to simplify API method debugging
+        strAPIModule = strAPIMethod.replace("/", ".")
+        WriteLog(f"{flask.request.method} {strAPIMethod} recieved", "DEBUG")
+        objAPIModule = import_module(f"API.{strAPIModule}", "gateway")
+        objOtSession = ConnectToOMNITRACKER()
+        WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session created", "DEBUG")
+        strAnswer, intCode = objAPIModule.run(objOtSession, flask.request)
+        if not objOtSession is None:
+            objOtSession.Logoff
+            WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
+        return flask.jsonify(strAnswer), int(intCode)
         
 @objApp.route('/', methods=['GET'])
 def TestConnection():
