@@ -1,0 +1,64 @@
+"""
+#Documentation
+**Автор:** ФИО(email@xnet.kz)
+
+**Тип запроса:** GET
+
+**Назначение:** Опишите назначение метода
+
+**Пример запроса:**
+```
+GET https://$gatewayURL$:$gatewayPort$/API/
+
+```
+
+**Параметры запроса:**
+
+- *par1* - Обязательно. 
+- *par2* - Не обязательно. 
+
+**Пример ответа:**
+```
+JSON
+    {
+    "par3":"",
+    "par4":""
+    }
+```
+
+**Поля ответа:**
+
+- *par3* - 
+- *par4* - 
+
+**Возможные коды ответа:**
+
+- *200* Запрос выполнен успешно
+- *400* :
+    - 
+- *404* Incorrect API method: Запрос выполнен с типом, отличным от GET
+
+#/Documentation
+"""
+
+
+def run(objOtSession, objRequest): 
+#objOtSession - Already connected to server otSession object (see OMNITRACKERs admin guide). Dont need to close session - its controls outside of this module
+#objRequest - Recieved by gateway HTTP request (see Flask documentation)
+    strAPIMethod = "GET" #Use the required type of request (GET, POST, PUT, PATCH, etc.)
+    objResponse = {}
+    intCode = 200 #HTTP response status code
+    if objRequest.method == strAPIMethod:
+        #This is request arguments. Keys and Values are case sensitive
+        #Use strValue = objRequestData["key"] for acces to request arguments
+        objRequestData = objRequest.args
+
+        #Place here a code that will form a response to a request
+        #Your code must return dictionary, named objResponse, and HTTP responce status code in intCode variable
+        #Its already created, so fel free use objResponse["key"] = "Value" to add values
+        #This dictionary automatically will convert to JSON response
+    else:
+        objResponse["Error"] = "Incorrect API method"
+        intCode = 404
+
+    return objResponse, intCode

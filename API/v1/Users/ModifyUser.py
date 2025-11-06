@@ -2,7 +2,7 @@
 #Documentation
 **Автор:** ФИО(email@xnet.kz)
 
-**Тип запроса:** POST
+**Тип запроса:** PATCH
 
 **Назначение:** Метод изменяет данные карточки контакта или пользователя.
 Важно: В теле запроса необходимо передавать только те поля, значения которых необходимо изменить. Если поле передано с пустым занчением, то в карточке значение поял также затрется.
@@ -10,7 +10,7 @@
 
 **Пример запроса:**
 ```
-PATCH https://$gatewayURL$:$gatewayPort$/API/v1/Users/SetUser
+PATCH https://$gatewayURL$:$gatewayPort$/API/v1/Users/ModifyUser
 
 JSON
     {
@@ -101,7 +101,7 @@ JSON
 - *400* :
     - No person found with specified UniqueID: Человек с заданным UniqueID не найден, либо передан не корректный UniqueId
     - Person account disabled: Учетная запись найденного человека отключена 
-- *404* Incorrect API method: Запрос выполнен с типом, отличным от POST
+- *404* Incorrect API method: Запрос выполнен с типом, отличным от PATCH
 - *406* Ошибки обработки переданных в OMNITRACKER данных - несовпадение форматов ввода, невозможность изменить поле согласно правилам OMNITRACKER и т.п. Текст ошибки транслируется напрямую из OMNITRACKER.
 
 #/Documentation
@@ -123,10 +123,7 @@ def run(objOtSession, objRequest):
         try:
             strUniqueId = objRequestData["UniqueId"]
             if strUniqueId > 0:
-                    try:
-                        objUser = objOtSession.GetRequestByUniqueId(strUniqueId)
-                    except:
-                        pass
+                objUser = objOtSession.GetRequestByUniqueId(strUniqueId)
         except:
             pass
 

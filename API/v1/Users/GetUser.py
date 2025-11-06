@@ -2,7 +2,7 @@
 #Documentation
 **Автор:** Малышкин Игорь(imalyshkin@xnet.kz)
 
-**Тип запроса:** POST
+**Тип запроса:** GET
 
 **Назначение:** Метод пытается найти контакт или пользователя по полученным контактным данным (телефону, почте, логину Telegram, номеру, ID).
 При успехе, возвращает объект найденного пользователя или конатакта. Если какие-то из полей не заполнены в ОТ, то они будут возвращены пустыми.
@@ -11,18 +11,14 @@
 
 **Пример запроса:**
 ```
-POST https://$gatewayURL$:$gatewayPort$/API/v1/Users/GetUser
-
-JSON
-    {
-    "Phone":"",
-    "TelegramLogin":"",
-    "Login":"",
-    "IIN":"",
-    "Email":"",
-    "Number":"",
-    "UniqueId":
-    }
+GET https://$gatewayURL$:$gatewayPort$/API/v1/Users/GetUser?
+Phone=<номер телефона>
+&TelegramLogin=<логин telegram>
+&Login=<логин OMNITRACKER>
+&IIN=<ИИН>
+&Email=<аорес электронной почты>
+&Number=<номер объекта OMNITRACKER>
+&UniqueId=<уникальный идентификатор объекта OMNITRACKER>
 ```
 
 **Параметры запроса:**
@@ -105,55 +101,57 @@ JSON
 def run(objOtSession, objRequest): 
 #objOtSession - Already connected to server otSession object (see OMNITRACKERs admin guide). Dont need to close session - its controls outside of this module
 #objRequest - Recieved by gateway HTTP request (see Flask documentation)
-    strAPIMethod = "POST" #Use the required type of request (GET, POST, PUT, PATCH, etc.)
+    strAPIMethod = "GET" #Use the required type of request (GET, POST, PUT, PATCH, etc.)
     objResponse = {}
     intCode = 200 #HTTP response status code
     strError = ""
     if objRequest.method == strAPIMethod:
-        #This is request JSON body. Keys and Values are case sensitive
-        #Use strValue = objRequestData["key"] for simple values or strValue = objRequestData["parent_key"]["key"] for objects
-        objRequestData = objRequest.get_json(silent=True) 
+        #This is request arguments. Keys and Values are case sensitive
+        #Use strValue = objRequestData["key"] for acces to request arguments
+        objRequestData = objRequest.args
 
         objUser = None
         #Если у нас есть UniqueId, то нафиг что-то еще, берем объект из него, и ничего не выдумываем
-        try:
-            intUniqueId = objRequestData["UniqueId"]
-            if intUniqueId > 0:
-                objUser = objOtSession.GetRequestByUniqueId(intUniqueId)
-        except:
-            pass
-        #Если по UniqueId объект не нашелся, проверяем наличие номера и ищем по нему 
-        if objUser == None:
+        if "UniqueId" in objRequestData:
             try:
-                strFolder = ""
-                strNumber = objRequestData["Number"]
-                if len(strNumber) > 0:
-                    if strNumber.find("USR-") > -1:
-                         strFolder = "Persons_OT"
-                         strNumber = strNumber.replace("USR-", "")
-                    elif strNumber.find("PER-") > -1:
-                         strFolder = "Persons"
-                         strNumber = strNumber.replace("PER-", "")
-                if len(strFolder) > 0:
-                    objFolder = objOtSession.RequestFolders(strFolder)
-                    objFilter = objFolder.MakeFilter()
-                    objFilter.SetUserField("Number", int(strNumber))
-                    objSearch = objFolder.CreateSearchRequest()
-                    objSearch.UseDatabaseLocks = False
-                    objSearch.Filter = objFilter
-                    objSearch.Recursive = True
-                    colRecords = objSearch.Execute()
-                    if colRecords.Count > 0:
-                        objUser = colRecords(0)
+                intUniqueId = int(objRequestData["UniqueId"])
+                if intUniqueId > 0:
+                    objUser = objOtSession.GetRequestByUniqueId(intUniqueId)
             except:
                 pass
+        #Если по UniqueId объект не нашелся, проверяем наличие номера и ищем по нему 
+        if objUser == None:
+            if "Number" in objRequestData:
+                try:
+                    strFolder = ""
+                    strNumber = objRequestData["Number"]
+                    if len(strNumber) > 0:
+                        if strNumber.find("USR-") > -1:
+                            strFolder = "Persons_OT"
+                            strNumber = strNumber.replace("USR-", "")
+                        elif strNumber.find("PER-") > -1:
+                            strFolder = "Persons"
+                            strNumber = strNumber.replace("PER-", "")
+                    if len(strFolder) > 0:
+                        objFolder = objOtSession.RequestFolders(strFolder)
+                        objFilter = objFolder.MakeFilter()
+                        objFilter.SetUserField("Number", int(strNumber))
+                        objSearch = objFolder.CreateSearchRequest()
+                        objSearch.UseDatabaseLocks = False
+                        objSearch.Filter = objFilter
+                        objSearch.Recursive = True
+                        colRecords = objSearch.Execute()
+                        if colRecords.Count > 0:
+                            objUser = colRecords(0)
+                except:
+                    pass
 
         #Если и по номеру объекта не нашлось, то ищем по остальным параметрам
         if objUser == None:
             objFolder = objOtSession.RequestFolders("Persons")
             objFilter = objFolder.MakeFilter()
             #Добавляем номер телефона к поисковому запросу
-            try:
+            if "Phone" in objRequestData:
                 strPhone = objRequestData["Phone"]
                 if len(strPhone) > 0:
                     strSearchPhone = ""
@@ -163,36 +161,26 @@ def run(objOtSession, objRequest):
                             strSearchPhone += chrPhone
                     if len(strSearchPhone) > 0:
                         objFilter.SetUserField("MobilePhoneSearch", strSearchPhone)
-            except:
-                pass
             #Добавляем логин Telegram к поисковому запросу
-            try:
+            if "TelegramLogin" in objRequestData:
                 strTelegramLogin = objRequestData["TelegramLogin"]
                 if len(strTelegramLogin) > 0:
                     objFilter.SetUserField("TelegramLogin", strTelegramLogin)
-            except:
-                pass
             #Добавляем логин OMNITRACKER к поисковому запросу
-            try:
+            if "Login" in objRequestData:
                 strLogin = objRequestData["Login"]
                 if len(strLogin) > 0:
                         objFilter.SetUserField("Login Name", strLogin)
-            except:
-                pass
             #Добавляем ИИН к поисковому запросу
-            try:
+            if "IIN" in objRequestData:
                 strIIN = objRequestData["IIN"]
                 if len(strIIN) > 0:
                         objFilter.SetUserField("IIN", strIIN)
-            except:
-                pass
             #Добавляем электронную почту к поисковому запросу
-            try:
+            if "Email" in objRequestData:
                 strEmail = objRequestData["Email"]
                 if len(strEmail) > 0:
                         objFilter.SetUserField("Email Address", strEmail)
-            except:
-                pass
             
             #Если в запросе был хоть один из параметров, выполняем поиск в базе OMNITRACKER
             if len(objFilter.GetSearchExpression()) > 0:
