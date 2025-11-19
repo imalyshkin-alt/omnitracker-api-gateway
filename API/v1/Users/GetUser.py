@@ -215,11 +215,12 @@ def run(objOtSession, objRequest):
         else:
             #Проверяем сопособ аутентификации пользователя - для ActiveDirectory пользователей нельзя менять большинство полей
             #Через try, так как в каталоге Контакты нет поля Authentication в принципе
+            bolDomain = False
             try:
                 if objUser.Fields("Authentication").TValue.Alias == "Windows":
                     bolDomain = True
             except:
-                bolDomain = False
+                pass
 
             objResponse["Type"] = objUser.RequestFolder.TermSingular
             objResponse["Number"] = objUser.Fields("Number").Value
