@@ -87,7 +87,7 @@ objApp = flask.Flask(__name__)
 #In the file, create function "run(request)" that will handle the request
 #The function should return the response as a JSON object
 #Example of API method files can be found in the MethodTemplates folder
-@objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST', 'PATCH'])
+@objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST', 'PATCH', 'PUT'])
 def RunApiMethod(strAPIMethod):
     WriteLog(f"Incomming connection: {flask.request.method} {strAPIMethod}", "DEBUG")
     if colConfig["Debug"]["GWdebug"]=="False":
