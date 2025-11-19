@@ -114,23 +114,25 @@ def run(objOtSession, objRequest):
         #Если нашли и обращение, и контакт, который будет его менять, пытаемся вносить изменения
         if not(objRequest == None) and not(objUser == None) and (bolPermissions == True):
             strAnswer = ""
-            if "Answer" in objRequestData:
-                strAnswer = objRequestData["Answer"]
-                colAnswers = objRequest.Fields("Answers").TValue
-                colAnswers.Add(f"{objUser.Name} приложил(-а) файл {strFileName} с примечанием: {strAnswer}")
-                objRequest.Fields("Answers").TValue = colAnswers
-            if "FileName" in objRequestData and "FileContent" in objRequestData:
+            if "FileName" in objRequestData:
                 strFileName = objRequestData["FileName"]
+            if "FileContent" in objRequestData:
                 strFilecontent = objRequestData["FileContent"]
-                if strFileName != "" and strFilecontent != "":
-                    try:
-                        colAttachments = objRequest.Fields("Attachments").TValue
-                        colAttachments.AddFileBase64(strFilecontent, strFileName, strAnswer)
-                        #Сохраняем изменения
-                        objRequest.SaveEx(1 + 256) #Без проверки разрешений и привелегий
-                    except Exception as objException:
-                        objResponse["Error"] = "Error saving attachment: " + str(objException)
-                        intCode = 400
+            if strFileName != "" and strFilecontent != "":
+                try:
+                    if "Answer" in objRequestData:
+                        strAnswer = objRequestData["Answer"]
+                        colAnswers = objRequest.Fields("Answers").TValue
+                        colAnswers.Add(f"{objUser.Name} приложил(-а) файл {strFileName} с примечанием: {strAnswer}")
+                        objRequest.Fields("Answers").TValue = colAnswers
+                    colAttachments = objRequest.Fields("Attachments").TValue
+                    colAttachments.AddFileBase64(strFilecontent, strFileName, strAnswer)
+                    objRequest.Fields("Attachments").TValue = colAttachments
+                    #Сохраняем изменения
+                    objRequest.SaveEx(1 + 256) #Без проверки разрешений и привелегий
+                except Exception as objException:
+                    objResponse["Error"] = "Error saving attachment: " + str(objException)
+                    intCode = 400
     else:
         objResponse["Error"] = "Incorrect API method"
         intCode = 404
