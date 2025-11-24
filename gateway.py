@@ -100,9 +100,7 @@ objApp = flask.Flask(__name__)
 @objApp.before_request
 def redirect_to_lowercase():
     if flask.request.path == "/":
-        return flask.redirect("/home", code=302)
-    if flask.request.path != flask.request.path.lower():
-        return flask.redirect(flask.request.path.lower(), code=302)
+        return flask.redirect("/Home", code=302)
 
 #API method handler
 #To add new API method, create new file in API folder with the name of the method
@@ -164,7 +162,7 @@ def RunApiMethod(strAPIMethod):
         WriteLog(f"Unauthorized access attempt to {strAPIMethod}", "WARNING")
         return flask.jsonify({"Error": "Unauthorized access. This method requires authentication."}), 401
         
-@objApp.route('/home', methods=['GET'])
+@objApp.route('/Home', methods=['GET'])
 def TestConnection():
     from pathlib import Path
 
@@ -193,7 +191,7 @@ def TestConnection():
         WriteLog(f"Unauthorized access attempt to /home", "WARNING")
         return flask.jsonify({"Error": "Unauthorized access. This method requires authentication."}), 401
 
-@objApp.route('/isalive', methods=['GET'])
+@objApp.route('/IsAlive', methods=['GET'])
 def IsAlive():
     if CheckAnonumousMethodAvailability(flask.request, "/isalive") == True:
         strHTML = "Gateway is alive"
@@ -202,7 +200,7 @@ def IsAlive():
         WriteLog(f"Unauthorized access attempt to /IsAlive", "WARNING")
         return flask.jsonify({"Error": "Unauthorized access. This method requires authentication."}), 401
 
-@objApp.route('/documentation', methods=['GET'])
+@objApp.route('/Documentation', methods=['GET'])
 def GenerateDocumentation():
     from pathlib import Path
     import os, markdown
