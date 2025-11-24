@@ -110,7 +110,7 @@ def redirect_to_lowercase():
 #Example of API method files can be found in the MethodTemplates folder
 @objApp.route('/api/<path:strAPIMethod>', methods=['GET', 'POST', 'PATCH', 'PUT'])
 def RunApiMethod(strAPIMethod):
-    WriteLog(f"Incomming request: {flask.request.remote_addr} {flask.request.method} {strAPIMethod}", "INFO")
+    WriteLog(f"Incomming request: {flask.request.remote_addr} {flask.request.method} {strAPIMethod}")
     if CheckAnonumousMethodAvailability(flask.request, str(strAPIMethod)) == True:
         if colConfig["Debug"]["GWdebug"]=="False":
             #Checking that API method exitst
@@ -165,7 +165,7 @@ def RunApiMethod(strAPIMethod):
 @objApp.route('/Home', methods=['GET'])
 def TestConnection():
     from pathlib import Path
-
+    WriteLog(f"Incomming request: {flask.request.remote_addr} {flask.request.method} /Home")
     if CheckAnonumousMethodAvailability(flask.request, "/home") == True:
         strFolder = str(Path(__file__).parent)
         strHTML = Path(strFolder + "/Templates/base.html").read_text()
@@ -193,6 +193,7 @@ def TestConnection():
 
 @objApp.route('/IsAlive', methods=['GET'])
 def IsAlive():
+    WriteLog(f"Incomming request: {flask.request.remote_addr} {flask.request.method} /IsAlive")
     if CheckAnonumousMethodAvailability(flask.request, "/isalive") == True:
         strHTML = "Gateway is alive"
         return strHTML, 200
@@ -205,7 +206,7 @@ def GenerateDocumentation():
     from pathlib import Path
     import os, markdown
     from datetime import datetime
-
+    WriteLog(f"Incomming request: {flask.request.remote_addr} {flask.request.method} /Documentation")
     if CheckAnonumousMethodAvailability(flask.request, "/documentation") == True:
         WriteLog("Documentation request recieved, start build documentation page", "DEBUG")
         strFolder = str(Path(__file__).parent)
@@ -240,7 +241,7 @@ def GenerateDocumentation():
             #Add link to table of contents
             strFileName = strFileName.replace("\\", "/")
             strContents += f"<li><a href=#block{i}>API/{strFileName}</a></li>"
-            WriteLog(f" - {strFileName}")
+            WriteLog(f" - {strFileName}", "DEBUG")
             #Add method documentation block
             strDocBlock = Path(strFolder + "/API/" + strFile).read_text(encoding="utf8")
             strDocBlock = strDocBlock.partition("#Documentation")[2]
