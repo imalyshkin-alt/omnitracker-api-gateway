@@ -59,16 +59,12 @@ def ConnectToOMNITRACKER():
 #Returns True if method is allowed for anonymous users, otherwise - False
 def CheckAnonumousMethodAvailability(objRequest, strMethod):
     strAuth = str(objRequest.authorization)
-    print(f"Auth header: {strAuth} for method {strMethod}")
     bolAllowed = True
     if strAuth == "None":
-        colMethods = colConfig["Gateway"]["GWAllowedAnonymousMethods"].lower()
-
-        print(f"Allowed anonymous methods: {colMethods}")
+        colMethods = colConfig["Gateway"]["GWAllowedAnonymousMethods"]
         if len(colMethods) > 0:
             if not strMethod in colMethods:
                 bolAllowed = False
-    print(f"Anonymous method allowed: {bolAllowed}")
     return bolAllowed
 
 
@@ -98,7 +94,7 @@ WriteLog(f"Log path set to {strLogPath}", "DEBUG")
 objApp = flask.Flask(__name__)
 
 @objApp.before_request
-def redirect_to_lowercase():
+def redirect_to_home():
     if flask.request.path == "/":
         return flask.redirect("/Home", code=302)
 
@@ -108,7 +104,7 @@ def redirect_to_lowercase():
 #In the file, create function "run(request)" that will handle the request
 #The function should return the response as a JSON object
 #Example of API method files can be found in the MethodTemplates folder
-@objApp.route('/api/<path:strAPIMethod>', methods=['GET', 'POST', 'PATCH', 'PUT'])
+@objApp.route('/API/<path:strAPIMethod>', methods=['GET', 'POST', 'PATCH', 'PUT'])
 def RunApiMethod(strAPIMethod):
     WriteLog(f"Incomming request: {flask.request.remote_addr} {flask.request.method} {strAPIMethod}")
     if CheckAnonumousMethodAvailability(flask.request, str(strAPIMethod)) == True:
@@ -132,7 +128,10 @@ def RunApiMethod(strAPIMethod):
                     #Execute request
                     try:
                         strAnswer, intCode = objAPIModule.run(objOtSession, flask.request)
-                        return flask.jsonify(strAnswer), int(intCode)
+                        if type(strAnswer) == dict:
+                            return flask.jsonify(strAnswer), int(intCode)
+                        elif type(strAnswer) == str:
+                            return strAnswer, int(intCode)
                     except Exception as objException:
                         #Closing OMNITRACKER session
                         strExeption = str(objException)
@@ -144,7 +143,6 @@ def RunApiMethod(strAPIMethod):
                             objOtSession.Logoff
                             WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
                 else:
-                    #abort(503, description="Gateway error: Unable connect to OMNITRACKER server. Try later.")
                     return flask.jsonify({"error": "Unable connect to OMNITRACKER server. Try later."}), 503
         else:
             #In debug mode, do not use error handling to simplify API method debugging
@@ -157,13 +155,16 @@ def RunApiMethod(strAPIMethod):
             if not objOtSession is None:
                 objOtSession.Logoff
                 WriteLog(f"{flask.request.method} {strAPIMethod} OMNITRACKER session closed", "DEBUG")
-            return flask.jsonify(strAnswer), int(intCode)
+            if type(strAnswer) == dict:
+                return flask.jsonify(strAnswer), int(intCode)
+            elif type(strAnswer) == str:
+                return strAnswer, int(intCode)
     else:
         WriteLog(f"Unauthorized access attempt to {strAPIMethod}", "WARNING")
         return flask.jsonify({"Error": "Unauthorized access. This method requires authentication."}), 401
         
 @objApp.route('/Home', methods=['GET'])
-def TestConnection():
+def Homepage():
     from pathlib import Path
     WriteLog(f"Incomming request: {flask.request.remote_addr} {flask.request.method} /Home")
     if CheckAnonumousMethodAvailability(flask.request, "/home") == True:
