@@ -23,9 +23,10 @@ def run(objOtSession, objRequest):
         #This is request JSON body. Keys and Values are case sensitive
         #Use strValue = objRequestData["key"] for simple values or strValue = objRequestData["parent_key"]["key"] for objects
         objRequestData = objRequest.get_json(silent=True) 
+        objRequestArgs = objRequest.args
         #Если в теле запроса есть validationToken - это запрос на проверку вебхука от Microsoft
-        if "validationToken" in objRequestData:
-            return objRequestData["validationToken"], 200
+        if "validationToken" in objRequestArgs:
+            return objRequestArgs["validationToken"], 200
         #Если это уведомление об изменениях в подписках Microsoft 365, обрабатываем его установив отметку о необходимости обновления в соответствующих объектах OMNITRACKER
         elif "value" in objRequestData:
             for objObject in objRequestData["value"]:
@@ -39,7 +40,7 @@ def run(objOtSession, objRequest):
                     if strFolder != "":
                         objFolder = objOtSession.RequestFolders(strFolder)
                         objFilter = objFolder.MakeFilter()
-                        objFilter.SetUserField("MS365ID") = strID
+                        objFilter.SetUserField("MS365ID", strID)
                         objSearch = objFolder.CreateSearchRequest()
                         objSearch.Filter = objFilter
                         objSearch.Recursive = True
@@ -49,6 +50,9 @@ def run(objOtSession, objRequest):
                             objRequest = colResult(0)
                             objRequest.Fields("UpdatedInMS365").TValue = False
                             objRequest.SaveEx(1 + 256) # otSaveDoNotCheckPermissions + otSaveDoNotCheckPrivileges
+        else:
+            objResponse["Error"] = "Invalid request format"
+            intCode = 400
     else:
         objResponse["Error"] = "Incorrect API method"
         intCode = 404
