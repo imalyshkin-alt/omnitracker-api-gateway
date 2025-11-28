@@ -5,4 +5,5 @@ wfastcgi==3.0.0
 pypiwin32==223
 #API methods dependencies
 #General/GenerateQRCode.py
-qrcode=8.2
+qrcode==8.2
+pillow==12.0.0
