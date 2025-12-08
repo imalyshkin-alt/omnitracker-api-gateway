@@ -3,6 +3,7 @@ flask==3.1.2
 markdown==3.9
 wfastcgi==3.0.0
 pypiwin32==223
+requests==2.32.5
 #API methods dependencies
 #General/GenerateQRCode.py
 qrcode==8.2

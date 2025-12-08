@@ -56,14 +56,48 @@ def ConnectToOMNITRACKER():
 #--------------------------------------------------------------------------------------------
 #Check if API method can be executed without authentication
 #Returns True if method is allowed for anonymous users, otherwise - False
-def CheckAnonumousMethodAvailability(objRequest, strMethod):
+def CheckAlternativeAuthentification(objRequest, strMethod):
+    import requests
+    #Get authorization header
     strAuth = str(objRequest.authorization)
-    bolAllowed = True
+    bolAllowed = False
+    #Check if method is in allowed anonymous methods
     if strAuth == "None":
         colMethods = colConfig["Gateway"]["GWAllowedAnonymousMethods"]
         if len(colMethods) > 0:
-            if not strMethod in colMethods:
-                bolAllowed = False
+            if strMethod in colMethods:
+                bolAllowed = True
+    #If authorization type is bearer, validate token if needed
+    elif "Bearer" in strAuth:
+        #Now only MS Graph token validation is supported, so check if AuthType header is set to MSGraph
+        if objRequest.headers.get("AuthType", "") == "MSGraph":
+            #Validating MS Graph token
+            WriteLog(f"Validating MS Graph token {strAuth}")
+            objURLResponse = requests.get("https://graph.microsoft.com/v1.0/me", {"Authorization": strAuth})
+            WriteLog(f"Response: {objURLResponse.status_code} - {objURLResponse.text}")
+            try:
+                if "id" in objURLResponse.json():
+                    objOtSession = ConnectToOMNITRACKER()
+                    if not objOtSession is None:
+                        objFolder = objOtSession.RequestFolders("Persons")
+                        objFilter = objFolder.MakeFilter()
+                        objFilter.SetUserField("State", "Active")
+                        objFilter.SetUserField("MSID", objURLResponse.json()["id"])
+                        objSearch = objFolder.CreateSearchRequest()
+                        objSearch.UseDatabaseLocks = False
+                        objSearch.Filter = objFilter
+                        objSearch.Recursive = True
+                        objSearch.ReturnTotalNumberOfObjects = True
+                        objSearch.Execute()
+                        if objSearch.ReturnedTotalNumberOfObjects > 0:
+                            bolAllowed = True
+            except:
+                pass
+    #If Basic authentication is used, then web server already validated user credentials
+    elif "Basic" in strAuth:
+        bolAllowed = True
+    else:
+        bolAllowed = False
     return bolAllowed
 
 
@@ -117,7 +151,7 @@ def Redirections():
 def RunApiMethod(strAPIMethod):
     WriteLog(f"Incomming request: {flask.request.remote_addr} {flask.request.method} {strAPIMethod}")
     if colConfig["Debug"]["GWdebug"]=="False":
-        if CheckAnonumousMethodAvailability(flask.request, str(strAPIMethod)) == True:
+        if CheckAlternativeAuthentification(flask.request, str(strAPIMethod)) == True:
             #Checking that API method exitst
             try:
                 strAPIModule = strAPIMethod.replace("/", ".")
@@ -180,7 +214,7 @@ def RunApiMethod(strAPIMethod):
 def RunRequest(strRequest):
     WriteLog(f"Incomming request: {flask.request.remote_addr} {flask.request.method} {strRequest}") 
     if colConfig["Debug"]["GWdebug"]=="False":
-        if CheckAnonumousMethodAvailability(flask.request, str(strRequest)) == True:
+        if CheckAlternativeAuthentification(flask.request, str(strRequest)) == True:
             #Checking that API method exitst
             try:
                 strAPIModule = strRequest.replace("/", ".")
