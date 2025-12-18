@@ -246,7 +246,7 @@ def RunRequest(strRequest):
         #In debug mode, do not use error handling to simplify API method debugging
         strAPIModule = strRequest.replace("/", ".")
         WriteLog(f"{flask.request.method} {strRequest} recieved", "DEBUG")
-        objAPIModule = import_module(f"Requests.{strRequest}", "gateway")
+        objAPIModule = import_module(f"Requests.{strAPIModule}", "gateway")
         strAnswer, intCode = objAPIModule.run(flask.request, colConfig)
         if type(strAnswer) == dict:
             return flask.jsonify(strAnswer), int(intCode)

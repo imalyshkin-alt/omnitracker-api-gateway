@@ -10,7 +10,7 @@
 
 **Пример запроса:**
 ```
-POST https://$gatewayURL$:$gatewayPort$/Requests/OtOutlookAddIn/ForwardMail
+POST https://$gatewayURL$:$gatewayPort$/API/v1/OtOutlookAddIn/AttachMailToOTObject
 
 JSON
     {
@@ -49,6 +49,7 @@ JSON ответ содержит следующие поля:
     - Missing parameter: В запросе не передан один из обязательных параметров
     - Error when try to forward mail: Ошибка при попытке переслать письмо
     - Error when try to add object number to enail subject: Ошибка при попытке добавить номер объекта в тему письма
+    - Error retrieving Microsoft365 access token: Ошибка при попытке получить токен доступа к Microsoft365
 - *401* Unauthorized: Ошибка аутентификации. Вероятно в запросе отсутствует или неверен заголовок Authorization.
 - *404* Incorrect API method: Запрос выполнен с типом, отличным от POST
 
@@ -56,9 +57,8 @@ JSON ответ содержит следующие поля:
 """
 
 
-def run(objRequest, colConfig): 
+def run(objOtSession, objRequest): 
     import requests
-    strRECIPIENT = "attach@xnet.kz"  # Change to desired recipient email address
 #objRequest - Recieved by gateway HTTP request (see Flask documentation)
     strAPIMethod = "POST" #Use the required type of request (GET, POST, PUT, PATCH, etc.)
     objResponse = {}
@@ -68,40 +68,54 @@ def run(objRequest, colConfig):
         #Use strValue = objRequestData["key"] for simple values or strValue = objRequestData["parent_key"]["key"] for objects
         objRequestData = objRequest.get_json(silent=True) 
         if "Account" in objRequestData and "Subject" in objRequestData and "MessageId" in objRequestData and "ObjectNumber" in objRequestData:
-            strAccount = objRequestData["Account"]
-            strSubject = objRequestData["Subject"] + f" ({objRequestData["ObjectNumber"]})"
-            strMessageId = objRequestData["MessageId"]
-            objURLResponse = requests.patch(f"https://graph.microsoft.com/v1.0/users/{strAccount}/messages/{strMessageId}",
-                                           json={"subject": strSubject},
-                                             headers={"Authorization": str(objRequest.authorization), "Content-Type": "application/json"}
-                                             )
-            if objURLResponse.status_code == 200:
-                objURLResponse = requests.post(f"https://graph.microsoft.com/v1.0/users/{strAccount}/messages/{strMessageId}/forward",
-                                               json={
-                                                    "comment": "Переслано из надстройки OMNITRACKER для Outlook",
-                                                    "toRecipients": [
-                                                        {
-                                                        "emailAddress": {
-                                                            "name": "Привязка писем к объекту OMNITRACKER",
-                                                            "address": strRECIPIENT
-                                                        }
-                                                        }
-                                                    ]
-                                                    },
-                                              headers={"Authorization": str(objRequest.authorization), "Content-Type": "application/json"}
-                                              )
-                if objURLResponse.status_code == 202:
-                    pass
+            #Get appication access token from OMNITRACKER
+            objFolder = objOtSession.RequestFolders("System:GlobalVariables")
+            objFilter = objFolder.MakeFilter()
+            objFilter.SetUserField("Title", "Office 365: Токен аутентификации")
+            objSearch = objFolder.CreateSearchRequest()
+            objSearch.UseDatabaseLocks = False
+            objSearch.Filter = objFilter
+            objSearch.Recursive = True
+            colObjects = objSearch.Execute()
+            if colObjects.Count > 0:
+                objGlobalVariable = colObjects(0)
+                strAppToken = objGlobalVariable.Fields("Value").TValue
+                strAccount = objRequestData["Account"]
+                strSubject = objRequestData["Subject"] + f" ({objRequestData["ObjectNumber"]})"
+                strMessageId = objRequestData["MessageId"]
+                objURLResponse = requests.patch(f"https://graph.microsoft.com/v1.0/users/{strAccount}/messages/{strMessageId}",
+                                            json={"subject": strSubject},
+                                                headers={"Authorization": "Bearer " + strAppToken, "Content-Type": "application/json"}
+                                                )
+                if objURLResponse.status_code == 200:
+                    objURLResponse = requests.post(f"https://graph.microsoft.com/v1.0/users/{strAccount}/messages/{strMessageId}/forward",
+                                                json={
+                                                        "comment": "Переслано из надстройки OMNITRACKER для Outlook",
+                                                        "toRecipients": [
+                                                            {
+                                                            "emailAddress": {
+                                                                "name": "Привязка писем к объекту OMNITRACKER",
+                                                                "address": "attach@xnet.kz"
+                                                            }
+                                                            }
+                                                        ]
+                                                        },
+                                                headers={"Authorization": "Bearer " + strAppToken, "Content-Type": "application/json"}
+                                                )
+                    if objURLResponse.status_code == 202:
+                        pass
+                    else:
+                        objResponse["Error"] = "Error when try to forward mail: " + str(objURLResponse.status_code) + " - " + objURLResponse.text
+                        intCode = 400
+                elif objURLResponse.status_code == 401:
+                    objResponse["Error"] = "Unauthorized"
+                    intCode = 401
                 else:
-                    objResponse["Error"] = "Error when try to forward mail: " + str(objURLResponse.status_code) + " - " + objURLResponse.text
+                    objResponse["Error"] = "Error when try to add object number to enail subject: " + str(objURLResponse.status_code) + " - " + objURLResponse.text
                     intCode = 400
-            elif objURLResponse.status_code == 401:
-                objResponse["Error"] = "Unauthorized"
-                intCode = 401
             else:
-                objResponse["Error"] = "Error when try to add object number to enail subject: " + str(objURLResponse.status_code) + " - " + objURLResponse.text
+                objResponse["Error"] = "Error retrieving Microsoft365 access token"
                 intCode = 400
-
         else:
             objResponse["Error"] = "Missing parameter"
             intCode = 400
